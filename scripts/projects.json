@@ -37,6 +37,10 @@
       "title": "SUYA",
       "blurb": "Collects sea temperature, salinity and air temperature around Antarctica from NOAA, HYCOM, Argo and others into SQLite and monthly Excel files."
     },
+    "homebrew-suya": {
+      "title": "homebrew-suya",
+      "blurb": "Installs SUYA on macOS with `brew install --cask`. The app is not notarized, so the first start has to be allowed under Privacy & Security; SUYA updates itself after that. Uninstalling keeps the data unless `--zap` is given."
+    },
     "SwingLab": {
       "title": "SwingLab",
       "blurb": "Swing video with Vision pose, an experimental 240 fps launch monitor and a club catalog back to 2000. iPhone, 12 languages."
