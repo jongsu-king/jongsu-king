@@ -60,6 +60,10 @@
     "yeobaek": {
       "title": "Yeobaek",
       "blurb": "Notes kept in SQLite and usable offline, with notebooks, tags, search filters such as `tag:` and `is:task`, Markdown and LaTeX. Any file can be attached up to 64 MiB, and PDF pages, Excel cells and CSV tables are shown inside the note. Syncs through the Google Drive app-data folder with your own OAuth client, and a conflicting edit is kept for you to choose. macOS, Windows, Linux and Android; the Android build has been checked on an emulator only."
+    },
+    "kmooc-autonext": {
+      "title": "kmooc-autonext",
+      "blurb": "When a K-MOOC lecture video has played to the end, counts down 5 s, then opens the next video and starts it. It does not skip, seek, change speed or write progress, and sends nothing outside K-MOOC. Chrome extension, macOS app and Windows app. The extension and the Mac app have been checked on one real course, the Windows app against a mock server only. Unofficial, MIT."
     }
   }
 }
