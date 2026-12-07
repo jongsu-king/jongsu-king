@@ -1,4 +1,5 @@
 """Shared look for the generated figures: two themes, one accent, journal-style axes."""
+import re
 from xml.sax.saxutils import escape
 
 FONT = "-apple-system,BlinkMacSystemFont,'Helvetica Neue',Helvetica,Arial,sans-serif"
@@ -31,9 +32,21 @@ def ramp_color(theme, v):
     return "#%02x%02x%02x" % tuple(round(a[c] + (b[c] - a[c]) * k) for c in range(3))
 
 
+def subscripts(s, size):
+    """Escape s and set each _{...} as a subscript, the way V_{oc} is printed in a paper."""
+    drop, small = round(size * 0.28, 1), round(size * 0.78, 1)
+    parts = re.split(r"_\{([^}]*)\}", s)
+    out = escape(parts[0])
+    for i in range(1, len(parts), 2):
+        out += f'<tspan dy="{drop}" font-size="{small}">{escape(parts[i])}</tspan>'
+        if parts[i + 1]:
+            out += f'<tspan dy="-{drop}">{escape(parts[i + 1])}</tspan>'
+    return out
+
+
 def text(x, y, s, fill, size=13, anchor="start", weight=None, extra=""):
     bold = f' font-weight="{weight}"' if weight else ""
-    return f'<text x="{x:.1f}" y="{y:.1f}" fill="{fill}" font-size="{size}" text-anchor="{anchor}"{bold} {extra}>{escape(s)}</text>'
+    return f'<text x="{x:.1f}" y="{y:.1f}" fill="{fill}" font-size="{size}" text-anchor="{anchor}"{bold} {extra}>{subscripts(s, size)}</text>'
 
 
 def path(points, stroke, width=1.2, fill="none", extra=""):

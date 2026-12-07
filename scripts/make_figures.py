@@ -59,7 +59,7 @@ def panel_sun(t, cache):
     body += ax.draw((500, 1000, 1500, 2000, 2500), (0, 0.5, 1.0, 1.5), "Wavelength (nm)", "W m⁻² nm⁻¹")
     body += f'<path d="M{ax.x(edge):.1f} {ax.y(1.72):.1f} V{ax.y(0):.1f}" stroke="{t["accent"]}" stroke-dasharray="3 3"/>'
     body += text(ax.x(edge) + 6, ax.y(1.62), f"{edge:.0f} nm", t["accent"], 12.5, weight=600)
-    body += text(ax.x(edge) + 6, ax.y(1.62) + 15, f"Eg = {BANDGAP_EV} eV", t["sub"], 12.5)
+    body += text(ax.x(edge) + 6, ax.y(1.62) + 15, f"E_{{g}} = {BANDGAP_EV} eV", t["sub"], 12.5)
     return body, "AM1.5G solar spectrum with the part above a 1.48 eV band gap shaded"
 
 
@@ -154,7 +154,7 @@ def load_opv(cache):
 def panel_opv(t, opv):
     cells, n, (nx, ny, jmax, vmin, vmax) = opv
     ax = Axes(t, BOX, (0, jmax), (vmin, vmax))
-    body = heading(t, "d", "OPV-DB, Voc against Jsc", f"n = {n:,}")
+    body = heading(t, "d", "OPV-DB, V_{oc} against J_{sc}", f"n = {n:,}")
     peak = math.log1p(max(cells.values()))
     cw, ch = (BOX[2] - BOX[0]) / nx, (BOX[3] - BOX[1]) / ny
     for (i, k), c in cells.items():
@@ -165,7 +165,7 @@ def panel_opv(t, opv):
         body += path(line, t["ink"], 0.9, extra='stroke-dasharray="3 3"')
         x, y = line[-1]
         body += text(x - 2, y - 5, f"{pce}%", t["ink"], 12, "end", weight=600)
-    body += ax.draw((0, 10, 20, 30), (0.2, 0.4, 0.6, 0.8, 1.0, 1.2), "Jsc (mA cm⁻²)", "Voc (V)")
+    body += ax.draw((0, 10, 20, 30), (0.2, 0.4, 0.6, 0.8, 1.0, 1.2), "J_{sc} (mA cm⁻²)", "V_{oc} (V)")
     return body, f"Two-dimensional histogram of open-circuit voltage against short-circuit current for {n} organic solar cells"
 
 
