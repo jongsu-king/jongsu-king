@@ -59,9 +59,11 @@ I write analysis software for thin-film solar cells, mostly perovskite and organ
 
 <p align="center">
   <picture>
+    <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="https://raw.githubusercontent.com/jongsu-king/jongsu-king/output/activity-narrow-dark.svg">
+    <source media="(prefers-color-scheme: light) and (max-width: 600px)" srcset="https://raw.githubusercontent.com/jongsu-king/jongsu-king/output/activity-narrow-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jongsu-king/jongsu-king/output/activity-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/jongsu-king/jongsu-king/output/activity-light.svg">
-    <img src="https://raw.githubusercontent.com/jongsu-king/jongsu-king/output/activity-light.svg" width="100%" alt="g: the last 16 weeks of contributions as a dot-matrix calendar, above a stick spectrum on the same time axis. h: totals for the last 12 months and commits per repository as dot-matrix meters.">
+    <img src="https://raw.githubusercontent.com/jongsu-king/jongsu-king/output/activity-light.svg" width="100%" alt="g: the last 16 weeks of contributions as a dot-matrix calendar, above a stick spectrum on the same time axis. h: totals for the last 12 months and commits per repository as dot-matrix meters, set under g on a narrow screen.">
   </picture>
 </p>
 

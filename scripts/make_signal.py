@@ -6,7 +6,9 @@ two instruments as the hero: an LED display in dark mode, halftone print on char
 light mode. Under it, on the same time axis, a stick spectrum with one line per active day.
 GitHub's own calendar sits further down the profile and shows the full year.
 
-Panel h is the year's totals, then commits per repository as dot-matrix meters.
+Panel h is the year's totals, then commits per repository as dot-matrix meters. On a
+narrow screen the README swaps in a portrait version with h under g, so that the text
+isn't shrunk to half the size it would be in the wide one.
 
 Panel i is its own figure: one trace per repository, stacked the way a series of diffraction
 patterns is, so a new public repository adds a trace by itself. Each day's commits are drawn
@@ -52,6 +54,8 @@ PANEL_TOP = 28
 PANEL_BOTTOM = PANEL_TOP + 7 * PITCH
 STICKS = (PANEL_BOTTOM + 18, PANEL_BOTTOM + 86)  # y of the tallest possible stick, y of the axis
 SIDE = (560, 812)  # x range of panel h
+NARROW_W = X1 + 4  # the portrait version is as wide as panel g
+SIDE_H = 336  # height panel h takes up under panel g in the portrait version
 METER_DOTS = 28
 METER_ROWS = 6
 METER_ROW_HEIGHT = 41
@@ -200,8 +204,8 @@ def stacked(mode, theme, data, user, today):
     return document(W, height, theme, body, label, sweep_style(x1 - x0))
 
 
-def side_panel(mode, theme, panel, calendar, repos):
-    x0, x1 = SIDE
+def side_panel(mode, theme, panel, calendar, repos, span=SIDE):
+    x0, x1 = span
     counts = [d["contributionCount"] for w in calendar["weeks"] for d in w["contributionDays"]]
     stats = (
         (calendar["totalContributions"], "contributions"),
@@ -238,7 +242,7 @@ def side_panel(mode, theme, panel, calendar, repos):
     return out
 
 
-def activity(mode, theme, data, user, today):
+def activity(mode, theme, data, user, today, narrow=False):
     calendar = data["contributionCalendar"]
     panel = PANELS[mode]
     weeks = calendar["weeks"][-WEEKS_SHOWN:]
@@ -313,8 +317,11 @@ def activity(mode, theme, data, user, today):
 
     repos = [(r["repository"]["name"], r["contributions"]["totalCount"]) for r in public_commits(data, user)]
     summary = f"{calendar['totalContributions']} contributions on {active_days} days in the last 12 months."
-    body += side_panel(mode, theme, panel, calendar, repos)
     body += f'<path class="beam" d="M{X0} {PANEL_TOP} V{y1:.1f}" stroke="{theme["accent"]}"/>'
+    if narrow:
+        body += f'<g transform="translate(0 {H})">{side_panel(mode, theme, panel, calendar, repos, (X0, X1))}</g>'
+        return document(NARROW_W, H + SIDE_H, theme, body, summary, sweep_style())
+    body += side_panel(mode, theme, panel, calendar, repos)
     return document(W, H, theme, body, summary, sweep_style())
 
 
@@ -325,6 +332,7 @@ def main(user, out):
     today = dt.datetime.now(dt.timezone.utc).date()
     for mode, theme in THEMES.items():
         (out / f"activity-{mode}.svg").write_text(activity(mode, theme, data, user, today), encoding="utf-8")
+        (out / f"activity-narrow-{mode}.svg").write_text(activity(mode, theme, data, user, today, narrow=True), encoding="utf-8")
         (out / f"stack-{mode}.svg").write_text(stacked(mode, theme, data, user, today), encoding="utf-8")
 
 
