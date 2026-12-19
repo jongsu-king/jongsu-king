@@ -12,7 +12,8 @@ isn't shrunk to half the size it would be in the wide one.
 
 Panel i is its own figure: one trace per repository, stacked the way a series of diffraction
 patterns is, so a new public repository adds a trace by itself. Each day's commits are drawn
-as a Gaussian peak, with height going as the square root of the count.
+as a Gaussian peak, with height going as the square root of the count. It has a portrait
+version too, as wide as the portrait g and h, for the same reason.
 
 Every dot and stick is a day's real count. Private repositories are dropped from the
 commit list even when the token can see them, and the profile repository is named after
@@ -145,8 +146,9 @@ def trace_points(x0, x1, base, peaks, sigma):
     return "M" + " L".join(f"{x:.1f} {y:.1f}" for x, y in kept)
 
 
-def stacked(mode, theme, data, user, today):
+def stacked(mode, theme, data, user, today, narrow=False):
     panel = PANELS[mode]
+    width = NARROW_W if narrow else W
     rows = []
     for r in public_commits(data, user)[:STACK_MAX_ROWS]:
         days = {dt.date.fromisoformat(n["occurredAt"][:10]): n["commitCount"] for n in r["contributions"]["nodes"]}
@@ -154,9 +156,9 @@ def stacked(mode, theme, data, user, today):
             rows.append((min(days), r["repository"]["name"], days))
     rows.sort(key=lambda row: row[0])  # earliest on top; the sort is stable, so ties stay busiest first
     if not rows:
-        return document(W, 40, theme, "", "No public commits in the last 12 months.")
+        return document(width, 40, theme, "", "No public commits in the last 12 months.")
 
-    x0, x1 = STACK_X
+    x0, x1 = (STACK_X[0], X1) if narrow else STACK_X
     start = rows[0][0] - dt.timedelta(days=6)
     span = (today - start).days + 4
     per_day = (x1 - x0) / span
@@ -201,7 +203,7 @@ def stacked(mode, theme, data, user, today):
     body += f'<path d="M{x0} {bottom} H{x1}" stroke="{theme["axis"]}"/>'
     body += f'<path class="beam" d="M{x0} {STACK_PANEL_TOP} V{bottom}" stroke="{theme["accent"]}"/>'
     label = f"Commits per day for {len(rows)} public repositories, one stacked trace each."
-    return document(W, height, theme, body, label, sweep_style(x1 - x0))
+    return document(width, height, theme, body, label, sweep_style(x1 - x0))
 
 
 def side_panel(mode, theme, panel, calendar, repos, span=SIDE):
@@ -334,6 +336,7 @@ def main(user, out):
         (out / f"activity-{mode}.svg").write_text(activity(mode, theme, data, user, today), encoding="utf-8")
         (out / f"activity-narrow-{mode}.svg").write_text(activity(mode, theme, data, user, today, narrow=True), encoding="utf-8")
         (out / f"stack-{mode}.svg").write_text(stacked(mode, theme, data, user, today), encoding="utf-8")
+        (out / f"stack-narrow-{mode}.svg").write_text(stacked(mode, theme, data, user, today, narrow=True), encoding="utf-8")
 
 
 if __name__ == "__main__":
