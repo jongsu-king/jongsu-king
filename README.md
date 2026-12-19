@@ -71,6 +71,8 @@ I write analysis software for thin-film solar cells, mostly perovskite and organ
 
 <p align="center">
   <picture>
+    <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="https://raw.githubusercontent.com/jongsu-king/jongsu-king/output/stack-narrow-dark.svg">
+    <source media="(prefers-color-scheme: light) and (max-width: 600px)" srcset="https://raw.githubusercontent.com/jongsu-king/jongsu-king/output/stack-narrow-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jongsu-king/jongsu-king/output/stack-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/jongsu-king/jongsu-king/output/stack-light.svg">
     <img src="https://raw.githubusercontent.com/jongsu-king/jongsu-king/output/stack-light.svg" width="100%" alt="i: commits per day for each public repository, one trace per repository, stacked like a series of diffraction patterns.">
