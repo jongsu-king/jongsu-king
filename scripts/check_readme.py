@@ -21,6 +21,7 @@ from urllib.parse import urlparse
 TRIES = 3
 TIMEOUT = 20
 SLOW_SECONDS = 4
+VIEW_COUNTER = "https://visitor-badge.laobi.icu/"
 GITHUB_HOSTS = ("github.com", "raw.githubusercontent.com", "camo.githubusercontent.com")
 
 
@@ -51,6 +52,8 @@ def rendered_readme(repo):
 def probe(url):
     """Return (status, seconds of the fastest good try or the last try), retrying failures."""
     status, seconds = "no answer", 0.0
+    if url.startswith(VIEW_COUNTER):
+        url += "&query_only=true"  # a check isn't a visit
     for attempt in range(TRIES):
         if attempt:
             time.sleep(2 * attempt)

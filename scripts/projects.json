@@ -1,5 +1,52 @@
 {
   "hidden": [],
+  "groups": [
+    {
+      "title": "Measurement and analysis",
+      "projects": [
+        "physiscore",
+        "xrd-analyzer",
+        "nmr-analyzer",
+        "xps-autofit-studio",
+        "profilometry-analyzer",
+        "nungeum"
+      ]
+    },
+    {
+      "title": "Simulation, preparation and data",
+      "projects": [
+        "spectral-bench",
+        "perovskite-opv-solution-calculator",
+        "opv-db-based-on-literature",
+        "openalex-corpus-harvester"
+      ]
+    },
+    {
+      "title": "Field and lab",
+      "projects": [
+        "SUYA",
+        "homebrew-suya",
+        "band-heater-pid"
+      ]
+    },
+    {
+      "title": "Agent skills",
+      "projects": [
+        "dft-paper-evidence",
+        "paper-ripple",
+        "llm-3d-trace"
+      ]
+    },
+    {
+      "title": "Apps and tools",
+      "projects": [
+        "SwingLab",
+        "yeobaek",
+        "kmooc-autonext",
+        "anti-reverse-shield"
+      ]
+    }
+  ],
   "projects": {
     "physiscore": {
       "title": "Physiscore",
@@ -15,11 +62,17 @@
     },
     "xps-autofit-studio": {
       "title": "XPS AutoFit Studio",
-      "blurb": "Peak fitting with spin-orbit doublet constraints. AICc or BIC picks the number of components, but only among models that pass physical checks, and a close call is flagged as ambiguous. Command line and desktop app."
+      "blurb": "Peak fitting with spin-orbit doublet constraints. AICc or BIC picks the number of components, but only among models that pass physical checks, and a close call is flagged as ambiguous. Command line and desktop app.",
+      "doi": "10.5281/zenodo.24071088"
     },
     "profilometry-analyzer": {
       "title": "Profilometry Analyzer",
-      "blurb": "Step height, ISO 21920-2 roughness and Stoney film stress from stylus profilometer scans. Points the stylus could not reach are found and reported, and `verify` repeats a saved analysis. Validated on synthetic data only so far. Desktop app and command line, MIT."
+      "blurb": "Step height, ISO 21920-2 roughness and Stoney film stress from stylus profilometer scans. Points the stylus could not reach are found and reported, and `verify` repeats a saved analysis. Validated on synthetic data only so far. Desktop app and command line, MIT.",
+      "doi": "10.5281/zenodo.24097834"
+    },
+    "nungeum": {
+      "title": "nungeum",
+      "blurb": "Scientific graphs and curve fitting for AI agents: JSON in, a JSON report and a PNG, SVG or PDF figure out. The report describes the figure in words, and a fit comes with the reasons to doubt it. Rust, as a command or an MCP server."
     },
     "spectral-bench": {
       "title": "Spectral Bench",
@@ -33,6 +86,10 @@
       "title": "OPV-DB",
       "blurb": "38,849 organic PV device records mined from the literature, derived from Qiu's OPV-DB (CC BY 4.0)."
     },
+    "openalex-corpus-harvester": {
+      "title": "OpenAlex Corpus Harvester",
+      "blurb": "OpenAlex records into a local SQLite corpus, with PDFs extracted to Markdown and structured data. Keeps raw responses, checksums and validation results. Fetches only the PDF URLs it is given. Python 3.11+, MIT."
+    },
     "SUYA": {
       "title": "SUYA",
       "blurb": "Collects sea temperature, salinity and air temperature around Antarctica from NOAA, HYCOM, Argo and others into SQLite and monthly Excel files."
@@ -41,21 +98,31 @@
       "title": "homebrew-suya",
       "blurb": "Installs SUYA on macOS with `brew install --cask`. The app is not notarized, so the first start has to be allowed under Privacy & Security; SUYA updates itself after that. Uninstalling keeps the data unless `--zap` is given."
     },
+    "band-heater-pid": {
+      "title": "Band Heater PID Controller",
+      "blurb": "An Arduino Nano holding a 220 V, 400 W band heater at temperature: four type-T thermocouples on MAX31856, a solid-state relay time-proportioned over 2 s, and a safety relay. Firmware, KiCad schematic, a printable enclosure and a PC logger with live charts. The firmware passes a simulation on the PC and has not been verified on the real heater; the enclosure has not been printed. MIT.",
+      "language": {
+        "name": "C++",
+        "color": "#f34b7d"
+      }
+    },
+    "dft-paper-evidence": {
+      "title": "dft-paper-evidence",
+      "blurb": "Reads CP2K and Quantum ESPRESSO outputs, judges whether each run converged, and checks the energies in a manuscript against them. VASP, Gaussian and ORCA are not read."
+    },
+    "paper-ripple": {
+      "title": "paper-ripple",
+      "blurb": "Follows a revised result through a manuscript, from the recalculated comparison to the claims in the abstract, figures and conclusions. For Codex.",
+      "doi": "10.5281/zenodo.25510781"
+    },
+    "llm-3d-trace": {
+      "title": "llm-3d-trace",
+      "blurb": "Looks for traces of LLMs, MCP servers, scripts and AI generators in Blender, Rhino and GLB files. Findings are sorted by what each one can support; it never answers with a percentage.",
+      "doi": "10.5281/zenodo.25510662"
+    },
     "SwingLab": {
       "title": "SwingLab",
       "blurb": "Swing video with Vision pose, an experimental 240 fps launch monitor and a club catalog back to 2000. iPhone, 12 languages."
-    },
-    "openalex-corpus-harvester": {
-      "title": "OpenAlex Corpus Harvester",
-      "blurb": "OpenAlex records into a local SQLite corpus, with PDFs extracted to Markdown and structured data. Keeps raw responses, checksums and validation results. Fetches only the PDF URLs it is given. Python 3.11+, MIT."
-    },
-    "anti-reverse-shield": {
-      "title": "anti-reverse-shield",
-      "blurb": "Anti-debug, Frida and inline-hook detection, integrity hashes and string encryption for native C/C++, Electron, Android and .NET, with a reference HMAC check for the server. The README says up front that none of it is a security boundary and documents how each piece is bypassed. MIT."
-    },
-    "band-heater-pid": {
-      "title": "Band Heater PID Controller",
-      "blurb": "An Arduino Nano holding a 220 V, 400 W band heater at temperature: four type-T thermocouples on MAX31856, a solid-state relay time-proportioned over 2 s, and a safety relay. Firmware, KiCad schematic, a printable enclosure and a PC logger with live charts. The firmware passes a simulation on the PC and has not been verified on the real heater; the enclosure has not been printed. MIT."
     },
     "yeobaek": {
       "title": "Yeobaek",
@@ -64,6 +131,11 @@
     "kmooc-autonext": {
       "title": "kmooc-autonext",
       "blurb": "When a K-MOOC lecture video has played to the end, counts down 5 s, then opens the next video and starts it. It does not skip, seek, change speed or write progress, and sends nothing outside K-MOOC. Chrome extension, macOS app and Windows app. The extension and the Mac app have been checked on one real course, the Windows app against a mock server only. Unofficial, MIT."
+    },
+    "anti-reverse-shield": {
+      "title": "anti-reverse-shield",
+      "blurb": "Anti-debug, Frida and inline-hook detection, integrity hashes and string encryption for native C/C++, Electron, Android and .NET, with a reference HMAC check for the server. The README says up front that none of it is a security boundary and documents how each piece is bypassed. MIT.",
+      "doi": "10.5281/zenodo.23970278"
     }
   }
 }
