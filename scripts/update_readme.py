@@ -15,7 +15,8 @@ Badges per row, each left out when there is nothing to say:
   license   the license field of CITATION.cff, else what GitHub recognised.
   release   the latest release, with the systems its attached files are for.
   language  "language" in projects.json, else the one GitHub shows for the repository.
-  downloads, stars  only once there are any.
+  downloads, stars  only once there are any. The star badge links to the repository, since the
+            list of stargazers is a 404 for anyone who isn't signed in.
 
 The counts stay out of the README's text, or every download would be a commit here.
 
@@ -247,7 +248,7 @@ def repo_badges(badges, url, repo, info):
     if repo["downloads"]:
         out.append(badges.add(slug("downloads", repo["name"]), [(f"{repo['downloads']:,}", "plain")], "Downloads", f"{url}/releases", icon="download"))
     if repo["stargazerCount"]:
-        out.append(badges.add(slug("stars", repo["name"]), [(f"{repo['stargazerCount']:,}", "doi")], "Stars", f"{url}/stargazers", icon="star"))
+        out.append(badges.add(slug("stars", repo["name"]), [(f"{repo['stargazerCount']:,}", "doi")], "Stars", url, icon="star"))
     return " ".join(out)
 
 
