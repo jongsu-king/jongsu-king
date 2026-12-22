@@ -72,7 +72,8 @@
     },
     "nungeum": {
       "title": "nungeum",
-      "blurb": "Scientific graphs and curve fitting for AI agents: JSON in, a JSON report and a PNG, SVG or PDF figure out. The report describes the figure in words, and a fit comes with the reasons to doubt it. Rust, as a command or an MCP server."
+      "blurb": "Scientific graphs and curve fitting for AI agents: JSON in, a JSON report and a PNG, SVG or PDF figure out. The report describes the figure in words, and a fit comes with the reasons to doubt it. Rust, as a command or an MCP server.",
+      "doi": "10.5281/zenodo.25510987"
     },
     "spectral-bench": {
       "title": "Spectral Bench",
@@ -108,7 +109,8 @@
     },
     "dft-paper-evidence": {
       "title": "dft-paper-evidence",
-      "blurb": "Reads CP2K and Quantum ESPRESSO outputs, judges whether each run converged, and checks the energies in a manuscript against them. VASP, Gaussian and ORCA are not read."
+      "blurb": "Reads CP2K and Quantum ESPRESSO outputs, judges whether each run converged, and checks the energies in a manuscript against them. VASP, Gaussian and ORCA are not read.",
+      "doi": "10.5281/zenodo.25514230"
     },
     "paper-ripple": {
       "title": "paper-ripple",
