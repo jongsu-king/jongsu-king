@@ -46,7 +46,7 @@ COMPASS_XY = (984, 224)
 COMPASS_SIZE = 30
 TILT = math.radians(17)
 FRAMES = 90
-TURN = 7.5  # seconds for the 90 degrees the flipbook covers
+TURN = 7.2  # seconds for the 90 degrees the flipbook covers; TURN / FRAMES must be exact to 0.01 s
 START = math.radians(28)  # the first frame, turned so that no two axes of the compass overlap
 SHADES = 9
 CHAIN_XY = (764, 134)
@@ -287,7 +287,7 @@ def model_style(look):
         f".model path{{fill-opacity:{look['face_opacity']};stroke:{look['edge']};stroke-opacity:.7;stroke-width:.9;stroke-linejoin:round}}"
         f"{shades}.i{{fill:url(#i)}}.fa{{fill:url(#fa)}}.still{{display:none}}"
         f".f{{visibility:hidden;animation:flip {num(TURN)}s step-end infinite}}"
-        f"@keyframes flip{{0%{{visibility:visible}}{100 / FRAMES:.4f}%,100%{{visibility:hidden}}}}"
+        f"@keyframes flip{{0%{{visibility:visible}}{100 / FRAMES + 0.002:.4f}%,100%{{visibility:hidden}}}}"
         "@media (prefers-reduced-motion:reduce){.f{animation:none}.f0{visibility:visible}.turning{display:none}.still{display:inline}}"
     )
 
