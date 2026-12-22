@@ -43,6 +43,7 @@ I write analysis software for thin-film solar cells, mostly perovskite and organ
 | **[kmooc-autonext](https://github.com/jongsu-king/kmooc-autonext)** <small>[Download](https://github.com/jongsu-king/kmooc-autonext/releases/latest)</small><br>When a K-MOOC lecture video has played to the end, counts down 5 s, then opens the next video and starts it. It does not skip, seek, change speed or write progress, and sends nothing outside K-MOOC. Chrome extension, macOS app and Windows app. The extension and the Mac app have been checked on one real course, the Windows app against a mock server only. Unofficial, MIT. |
 | **[dft-paper-evidence](https://github.com/jongsu-king/dft-paper-evidence)**<br>Agent skill: check DFT (CP2K, Quantum ESPRESSO) outputs for convergence and audit the energies in a manuscript against them |
 | **[paper-ripple](https://github.com/jongsu-king/paper-ripple)**<br>A Codex skill to trace revised results through a manuscript, from recalculated comparisons to claims in the abstract, figures and conclusions. |
+| **[llm-3d-trace](https://github.com/jongsu-king/llm-3d-trace)**<br>Agent skill: look for LLM, MCP, script and AI-generator traces in Blender, Rhino and GLB files. 3D 파일의 LLM·MCP 흔적 검사 |
 
 <!-- repos:end -->
 
