@@ -8,12 +8,12 @@ FONT = "-apple-system,BlinkMacSystemFont,'Helvetica Neue',Helvetica,Arial,sans-s
 # yet stay readable if a viewer's site theme and system theme disagree.
 THEMES = {
     "dark": {
-        "bg": "#0d1117", "ink": "#e6edf3", "sub": "#9198a1", "axis": "#6e7681", "accent": "#ffb000",
-        "ramp": ["#0d1117", "#3d2b08", "#a87400", "#ffb000", "#ffe9b0"],
+        "bg": "#0d1117", "ink": "#e6edf3", "sub": "#9198a1", "axis": "#6e7681", "accent": "#79aee0",
+        "ramp": ["#0d1117", "#17304a", "#2f6699", "#79aee0", "#dcebf8"],
     },
     "light": {
-        "bg": "#ffffff", "ink": "#1f2328", "sub": "#59636e", "axis": "#818b98", "accent": "#cf2f0e",
-        "ramp": ["#ffffff", "#fcdccb", "#f08a6c", "#cf2f0e", "#6e1405"],
+        "bg": "#ffffff", "ink": "#1f2328", "sub": "#59636e", "axis": "#818b98", "accent": "#1f5a9e",
+        "ramp": ["#ffffff", "#dbe6f1", "#8fb4d9", "#1f5a9e", "#0d2a4d"],
     },
 }
 

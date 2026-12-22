@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """Generate the activity figure from GitHub's GraphQL API, in both themes.
 
-Panel g is the last 16 weeks of the contribution calendar as a dot-matrix display, the same
-two instruments as the hero: an LED display in dark mode, halftone print on chart paper in
-light mode. Under it, on the same time axis, a stick spectrum with one line per active day.
+Panel g is the last 16 weeks of the contribution calendar, with bigger and stronger dots for
+busier days. Under it, on the same time axis, a stick spectrum with one line per active day.
 GitHub's own calendar sits further down the profile and shows the full year.
 
-Panel h is the year's totals, then commits per repository as dot-matrix meters. On a
+Panel h is the year's totals, then commits per repository as bars. On a
 narrow screen the README swaps in a portrait version with h under g, so that the text
 isn't shrunk to half the size it would be in the wide one.
 
@@ -57,16 +56,10 @@ STICKS = (PANEL_BOTTOM + 18, PANEL_BOTTOM + 86)  # y of the tallest possible sti
 SIDE = (560, 812)  # x range of panel h
 NARROW_W = X1 + 4  # the portrait version is as wide as panel g
 SIDE_H = 336  # height panel h takes up under panel g in the portrait version
-METER_DOTS = 28
 METER_ROWS = 6
 METER_ROW_HEIGHT = 41
-CYCLE = 12  # seconds between beam passes
-SWEEP = 2.6  # seconds a pass takes
 
-PANELS = {
-    "dark": {"fill": "#0b0b09", "edge": "#2e2a1a", "grid": None, "off": "#272112", "meter_off": "#272112"},
-    "light": {"fill": "#f8f3e7", "edge": "#e5bba4", "grid": "#f0ddcd", "off": None, "meter_off": "#f3e4d7"},
-}
+PANELS = {"dark": {"grid": "#21262d", "off": "#30363d"}, "light": {"grid": "#eaeef2", "off": "#d1d9e0"}}
 STACK_X = (212, 812)  # x range of panel i's traces
 STACK_PANEL_TOP = 28
 STACK_PITCH = 27  # y distance between baselines
@@ -98,27 +91,6 @@ def nice_ticks(value):
         if top / step <= 3:
             return top, list(range(0, top + 1, step))
     return value, [0, value]
-
-
-def sweep_style(distance=X1 - X0):
-    share = SWEEP / CYCLE * 100
-    return (
-        f".beam{{stroke-width:1.5;opacity:0;animation:beam {CYCLE}s linear infinite}}"
-        f"@keyframes beam{{0%{{transform:translateX(0);opacity:.8}}{share:.1f}%{{transform:translateX({distance}px);opacity:.8}}"
-        f"{share + 0.01:.2f}%,100%{{transform:translateX({distance}px);opacity:0}}}}"
-        f".lit{{transform-box:fill-box;transform-origin:center;animation:flash {CYCLE}s linear infinite}}"
-        "@keyframes flash{0%{transform:scale(1.3)}5%,100%{transform:scale(1)}}"
-        "@media (prefers-reduced-motion:reduce){.beam,.lit{animation:none}}"
-    )
-
-
-def panel_background(panel):
-    out = f'<rect x="{X0}" y="{PANEL_TOP}" width="{X1 - X0}" height="{7 * PITCH:.1f}" rx="{4 if panel["grid"] is None else 0}" fill="{panel["fill"]}"/>'
-    if panel["grid"]:
-        lines = "".join(f'M{X0 + c * PITCH:.1f} {PANEL_TOP} V{PANEL_BOTTOM:.1f}' for c in range(1, WEEKS_SHOWN))
-        lines += "".join(f'M{X0} {PANEL_TOP + r * PITCH:.1f} H{X1}' for r in range(1, 7))
-        out += f'<path d="{lines}" stroke="{panel["grid"]}" fill="none"/>'
-    return out
 
 
 def heading(theme, x, letter, title):
@@ -169,41 +141,30 @@ def stacked(mode, theme, data, user, today, narrow=False):
     bottom = first_base + (len(rows) - 1) * STACK_PITCH + 12
     height = bottom + 26
 
-    body = '<defs><filter id="glow" x="-5%" y="-40%" width="110%" height="180%"><feGaussianBlur stdDeviation="2.4"/></filter></defs>'
-    body += heading(theme, 2, "i", "Commits per repository")
-    body += f'<rect x="{x0}" y="{STACK_PANEL_TOP}" width="{x1 - x0}" height="{bottom - STACK_PANEL_TOP}" rx="{4 if panel["grid"] is None else 0}" fill="{panel["fill"]}"/>'
-
+    body = heading(theme, 2, "i", "Commits per repository")
     months = []
     day = start
     while (day - start).days <= span:
         if day.day == 1:
             months.append(day)
         day += dt.timedelta(days=1)
-    if panel["grid"]:
-        lines = "".join(f"M{x:.1f} {STACK_PANEL_TOP} V{bottom}" for x in (x0 + 30 * i for i in range(1, int((x1 - x0) // 30) + 1)))
-        lines += "".join(f"M{x0} {y} H{x1}" for y in range(STACK_PANEL_TOP + 30, bottom, 30))
-        body += f'<path d="{lines}" stroke="{panel["grid"]}" fill="none"/>'
-    else:
-        lines = "".join(f"M{fx(m):.1f} {STACK_PANEL_TOP} V{bottom}" for m in months)
-        body += f'<path d="{lines}" stroke="{panel["off"]}" fill="none"/>'
+    lines = "".join(f"M{fx(m):.1f} {STACK_PANEL_TOP} V{bottom}" for m in months)
+    body += f'<path d="{lines}" stroke="{panel["grid"]}" fill="none"/>'
 
     for i, (_, name, days) in enumerate(rows):
         base = first_base + i * STACK_PITCH
         peaks = [(fx(date), STACK_AMPLITUDE * math.sqrt(count / top_count)) for date, count in days.items()]
         line = trace_points(x0, x1, base, peaks, sigma)
         closed = f"{line} L{x1} {base} L{x0} {base} Z"
-        body += f'<path d="{closed}" fill="{panel["fill"]}"/><path d="{closed}" fill="{theme["accent"]}" fill-opacity=".16"/>'
-        if mode == "dark":
-            body += f'<path d="{line}" fill="none" stroke="{theme["accent"]}" stroke-width="2.4" opacity=".55" filter="url(#glow)"/>'
-        body += f'<path d="{line}" fill="none" stroke="{ramp_color(theme, 0.76)}" stroke-width="1.3" stroke-linejoin="round"/>'
+        body += f'<path d="{closed}" fill="{theme["bg"]}"/><path d="{closed}" fill="{theme["accent"]}" fill-opacity=".22"/>'
+        body += f'<path d="{line}" fill="none" stroke="{theme["accent"]}" stroke-width="1.3" stroke-linejoin="round"/>'
         body += text(x0 - 10, base + 4, DISPLAY_NAMES.get(name, name), theme["ink"], 12.5, "end")
 
     for month in months:
         body += f'<path d="M{fx(month):.1f} {bottom} v4" stroke="{theme["axis"]}"/>' + text(fx(month), bottom + 18, f"{month:%b}", theme["sub"], 12, "middle")
     body += f'<path d="M{x0} {bottom} H{x1}" stroke="{theme["axis"]}"/>'
-    body += f'<path class="beam" d="M{x0} {STACK_PANEL_TOP} V{bottom}" stroke="{theme["accent"]}"/>'
     label = f"Commits per day for {len(rows)} public repositories, one stacked trace each."
-    return document(width, height, theme, body, label, sweep_style(x1 - x0))
+    return document(width, height, theme, body, label)
 
 
 def side_panel(mode, theme, panel, calendar, repos, span=SIDE):
@@ -222,25 +183,13 @@ def side_panel(mode, theme, panel, calendar, repos, span=SIDE):
 
     shown = repos[:METER_ROWS]
     top = max((n for _, n in shown), default=1)
-    pitch = (x1 - x0 - 6) / (METER_DOTS - 1)
-    off, lit, bloom = "", "", ""
     y = PANEL_TOP + 76
     for name, n in shown:
         out += text(x0, y, DISPLAY_NAMES.get(name, name), theme["ink"], 12.5)
         out += text(x1, y, str(n), theme["sub"], 12.5, "end")
-        filled = max(1, round(n / top * METER_DOTS))
-        for i in range(METER_DOTS):
-            cx, cy = x0 + 3 + i * pitch, y + 10
-            if i < filled:
-                lit += f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="3.1"/>'
-                bloom += f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="5"/>'
-            else:
-                off += f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="2.6"/>'
+        out += f'<rect x="{x0}" y="{y + 7}" width="{x1 - x0}" height="6" fill="{panel["grid"]}"/>'
+        out += f'<rect x="{x0}" y="{y + 7}" width="{max(2, n / top * (x1 - x0)):.1f}" height="6" fill="{theme["accent"]}"/>'
         y += METER_ROW_HEIGHT
-    out += f'<g fill="{panel["meter_off"]}">{off}</g>'
-    if mode == "dark":
-        out += f'<g filter="url(#bloom)" fill="{theme["accent"]}" opacity=".4">{bloom}</g>'
-    out += f'<g fill="{ramp_color(theme, 0.78)}">{lit}</g>'
     return out
 
 
@@ -252,7 +201,7 @@ def activity(mode, theme, data, user, today, narrow=False):
     top_count = max(shown, default=0) or 1
     active_days = sum(d["contributionCount"] > 0 for w in calendar["weeks"] for d in w["contributionDays"])
 
-    off, bloom, dots, active = "", "", "", []
+    off, dots, active = "", "", []
     positions = {}
     for column, week in enumerate(weeks):
         for day in week["contributionDays"]:
@@ -263,33 +212,17 @@ def activity(mode, theme, data, user, today, narrow=False):
             positions[date] = (cx, cy)
             count = day["contributionCount"]
             if not count:
-                if panel["off"]:
-                    off += f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="5.4"/>'
+                off += f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="2"/>'
                 continue
             active.append((date, count))
             k = math.sqrt(count / top_count)
-            delay = (cx - X0) / (X1 - X0) * SWEEP
-            if mode == "dark":
-                # An LED says it with brightness: every lit dot is about the same size.
-                r = 8.2 + 3 * k
-                fill = ramp_color(theme, 0.52 + 0.33 * k)
-                bloom += f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r + 3.5:.1f}" fill="{theme["accent"]}" opacity="{0.22 + 0.33 * k:.2f}"/>'
-            else:
-                # Halftone print says it with dot size.
-                r = 4 + 8.6 * k
-                fill = ramp_color(theme, 0.66 + 0.2 * k)
-            dots += f'<circle class="lit" style="animation-delay:{delay:.2f}s" cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.1f}" fill="{fill}"/>'
+            r, fill = 4 + 8.6 * k, ramp_color(theme, 0.5 + 0.3 * k)
+            dots += f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.1f}" fill="{fill}"/>'
 
-    body = '<defs><filter id="bloom" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4.5"/></filter></defs>'
-    body += heading(theme, 2, "g", f"Contributions, last {WEEKS_SHOWN} weeks")
-    body += panel_background(panel)
+    body = heading(theme, 2, "g", f"Contributions, last {WEEKS_SHOWN} weeks")
     for row, name in ((1, "Mon"), (3, "Wed"), (5, "Fri")):
         body += text(X0 - 8, PANEL_TOP + (row + 0.5) * PITCH + 4, name, theme["sub"], 11.5, "end")
-    if off:
-        body += f'<g fill="{panel["off"]}">{off}</g>'
-    if bloom:
-        body += f'<g filter="url(#bloom)">{bloom}</g>'
-    body += dots
+    body += f'<g fill="{panel["off"]}">{off}</g>{dots}'
 
     if today in positions:
         cx, cy = positions[today]
@@ -319,12 +252,11 @@ def activity(mode, theme, data, user, today, narrow=False):
 
     repos = [(r["repository"]["name"], r["contributions"]["totalCount"]) for r in public_commits(data, user)]
     summary = f"{calendar['totalContributions']} contributions on {active_days} days in the last 12 months."
-    body += f'<path class="beam" d="M{X0} {PANEL_TOP} V{y1:.1f}" stroke="{theme["accent"]}"/>'
     if narrow:
         body += f'<g transform="translate(0 {H})">{side_panel(mode, theme, panel, calendar, repos, (X0, X1))}</g>'
-        return document(NARROW_W, H + SIDE_H, theme, body, summary, sweep_style())
+        return document(NARROW_W, H + SIDE_H, theme, body, summary)
     body += side_panel(mode, theme, panel, calendar, repos)
-    return document(W, H, theme, body, summary, sweep_style())
+    return document(W, H, theme, body, summary)
 
 
 def main(user, out):

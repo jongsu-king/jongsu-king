@@ -22,12 +22,10 @@ The counts stay out of the README's text, or every download would be a commit he
 
 Downloads are the files attached to every release, without checksums and metadata. GitHub
 counts each request, so installers, package managers and tests are in there too. Profile
-views come from visitor-badge.laobi.icu: the badge in the README adds one each time it is
-loaded, and this script only asks for the number. If that service doesn't answer, the board
-keeps the number it had, which is what stats.json on the output branch is for.
+views come from visitor-badge.laobi.icu, whose badge adds one each time it is loaded.
 
-Badges and the board with the counters are written to OUTPUT_DIR and served from the output
-branch, so all but the profile view badge work without zenodo.org or a badge service.
+Badges and the downloads figure are written to OUTPUT_DIR and served from the output branch,
+so all but the profile view badge work without zenodo.org or a badge service.
 
 The tables have one column because a phone can't fit two: a long unbreakable formula in the
 second column would push the first one out of view.
@@ -44,8 +42,8 @@ from concurrent.futures import ThreadPoolExecutor
 from collections import Counter
 from pathlib import Path
 
-from badges import badge, license_kind, license_name, slug
-from make_board import board
+from badges import badge, license_name, slug
+from make_downloads import downloads
 
 QUERY = """
 query($login: String!) {
@@ -76,11 +74,7 @@ BADGES_END = "<!-- badges:end -->"
 UNGROUPED = "Also here"
 ORCID = "0009-0000-3395-1484"
 MAX_BLURB = 220
-VIEWS = "https://visitor-badge.laobi.icu/badge?page_id={user}.profile"
-VIEWS_LOOK = {
-    "dark": "&left_text=profile%20views&left_color=%2317140c&right_color=%237a4a00",
-    "light": "&left_text=profile%20views&left_color=%235b5048&right_color=%23cf2f0e",
-}
+VIEWS = "https://visitor-badge.laobi.icu/badge?page_id={user}.profile&left_text=profile%20views"
 NOT_A_DOWNLOAD = re.compile(r"sha256|\.json$|build-info|verification-reports", re.I)
 # What an attached file's name says about the system it is for. The first match counts, and
 # files that match nothing (checksums, wheels, data) don't count as a system.
@@ -121,22 +115,6 @@ def count_downloads(user, name):
         if len(releases) < 100:
             return total
         page += 1
-
-
-def count_views(user):
-    """Profile views so far without adding one, the last known number, or None."""
-    def read(url):
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "profile-readme"}), timeout=15) as resp:
-            return resp.read().decode("utf-8")
-
-    try:
-        return int(re.findall(r">(\d+)</text>", read(VIEWS.format(user=user) + "&query_only=true"))[-1])
-    except (OSError, IndexError) as err:
-        print(f"Profile views: no answer ({err}); using the last number.")
-    try:
-        return json.loads(read(f"https://raw.githubusercontent.com/{user}/{user}/output/stats.json"))["views"]
-    except (OSError, ValueError, KeyError):
-        return None
 
 
 def first_paragraph(markdown):
@@ -202,53 +180,41 @@ def blurb_for(repo, info):
 
 
 class Badges:
-    """Writes badge files, both themes, and returns the HTML that shows them."""
+    """Writes badge files and returns the HTML that shows them."""
 
     def __init__(self, user, out_dir):
         self.base = f"https://raw.githubusercontent.com/{user}/{user}/output"
         self.out_dir = out_dir
 
-    def add(self, name, segments, alt, href, dot=None, icon=None):
-        for mode in ("dark", "light"):
-            (self.out_dir / f"badge-{name}-{mode}.svg").write_text(badge(mode, segments, alt, dot, icon), encoding="utf-8")
-        src = f"{self.base}/badge-{name}"
-        return (
-            f'<a href="{href}"><picture><source media="(prefers-color-scheme: dark)" srcset="{src}-dark.svg">'
-            f'<img src="{src}-light.svg" height="22" alt="{html.escape(alt)}"></picture></a>'
-        )
-
-    def license(self, spdx, href, count=None):
-        name = license_name(spdx)
-        segments, alt = [("license", "label"), (name, license_kind(spdx))], f"License: {name}"
-        if count is None:
-            return self.add(slug("license", spdx), segments, alt, href)
-        return self.add(slug("licenses", spdx), segments + [(f"{count} projects" if count > 1 else "1 project", "plain")], f"{alt}, {count}", href)
+    def add(self, name, segments, alt, href, dot=None):
+        (self.out_dir / f"badge-{name}.svg").write_text(badge(segments, alt, dot), encoding="utf-8")
+        return f'<a href="{href}"><img src="{self.base}/badge-{name}.svg" alt="{html.escape(alt)}"></a>'
 
 
 def repo_badges(badges, url, repo, info):
     out = []
     doi = find_doi(repo, info)
     if doi:
-        out.append(badges.add(slug("doi", doi), [("DOI", "label"), (doi, "doi")], f"DOI {doi}", f"https://doi.org/{doi}"))
+        out.append(badges.add(slug("doi", doi), [("DOI", "label"), (doi, "blue")], f"DOI {doi}", f"https://doi.org/{doi}"))
     spdx = find_license(repo)
     if spdx:
-        out.append(badges.license(spdx, f"{url}/blob/HEAD/LICENSE"))
+        name = license_name(spdx)
+        out.append(badges.add(slug("license", spdx), [("license", "label"), (name, "green")], f"License: {name}", f"{url}/blob/HEAD/LICENSE"))
     release = repo["latestRelease"]
     if release:
         tag, systems = release["tagName"], find_systems(release)
-        segments = [("release", "label"), (tag, "version")]
-        alt = f"Latest release: {tag}"
+        segments, alt = [("release", "label"), (tag, "blue")], f"Latest release: {tag}"
         if systems:
-            segments.append((" · ".join(systems), "plain"))
+            segments.append((" | ".join(systems), "grey"))
             alt += " for " + ", ".join(systems)
         out.append(badges.add(slug("release", repo["name"]), segments, alt, f"{url}/releases/latest"))
     language = find_language(repo, info)
     if language:
-        out.append(badges.add(slug("language", language["name"]), [(language["name"], "plain")], language["name"], url, dot=language["color"] or "#888888"))
+        out.append(badges.add(slug("language", language["name"]), [(language["name"], "label")], language["name"], url, dot=language["color"] or "#888888"))
     if repo["downloads"]:
-        out.append(badges.add(slug("downloads", repo["name"]), [(f"{repo['downloads']:,}", "plain")], "Downloads", f"{url}/releases", icon="download"))
+        out.append(badges.add(slug("downloads", repo["name"]), [("downloads", "label"), (f"{repo['downloads']:,}", "green")], "Downloads", f"{url}/releases"))
     if repo["stargazerCount"]:
-        out.append(badges.add(slug("stars", repo["name"]), [(f"{repo['stargazerCount']:,}", "doi")], "Stars", url, icon="star"))
+        out.append(badges.add(slug("stars", repo["name"]), [("stars", "label"), (f"{repo['stargazerCount']:,}", "blue")], "Stars", url))
     return " ".join(out)
 
 
@@ -272,40 +238,30 @@ def listed(user, repos, config):
     return [(title, members) for title, members in groups if members]
 
 
-def profile_badges(badges, user, repos):
-    out = [badges.add("orcid", [("ORCID", "label"), (ORCID, "id")], f"ORCID {ORCID}", f"https://orcid.org/{ORCID}")]
+def profile_badges(badges, user, repos, projects):
+    tab = f"https://github.com/{user}?tab=repositories"
+    dois = {find_doi(r, projects.get(r["name"], {})) for r in repos} - {None}
+    out = [badges.add("orcid", [("ORCID", "label"), (ORCID, "orcid")], f"ORCID {ORCID}", f"https://orcid.org/{ORCID}")]
+    for name, words, value, color in (
+        ("projects", "projects", len(repos), "blue"),
+        ("dois", "with a DOI", len(dois), "blue"),
+        ("releases", "releases", sum(r["releases"]["totalCount"] for r in repos), "blue"),
+        ("downloads", "downloads", sum(r["downloads"] for r in repos), "green"),
+        ("stars", "stars", sum(r["stargazerCount"] for r in repos), "blue"),
+    ):
+        out.append(badges.add(f"total-{name}", [(words, "label"), (f"{value:,}", color)], f"Total: {words}", tab))
     for spdx, count in Counter(filter(None, map(find_license, repos))).most_common():
-        out.append(badges.license(spdx, f"https://github.com/{user}?tab=repositories", count))
-    views = VIEWS.format(user=user)
-    dark, light = (html.escape(views + VIEWS_LOOK[mode]) for mode in ("dark", "light"))
-    out.append(
-        f'<a href="https://github.com/{user}"><picture><source media="(prefers-color-scheme: dark)" srcset="{dark}">'
-        f'<img src="{light}" height="22" alt="Profile views"></picture></a>'
-    )
+        name = license_name(spdx)
+        out.append(badges.add(slug("total-license", spdx), [(name, "label"), (f"{count} project{'s' * (count > 1)}", "green")], f"Projects under {name}", tab))
+    out.append(f'<a href="https://github.com/{user}"><img src="{html.escape(VIEWS.format(user=user))}" alt="Profile views"></a>')
     return "\n  ".join(out)
 
 
-def draw_board(repos, projects, views, out_dir):
-    dois = {find_doi(r, projects.get(r["name"], {})) for r in repos} - {None}
-    languages = {language["name"] for r in repos if (language := find_language(r, projects.get(r["name"], {})))}
-    big = [
-        ("download", sum(r["downloads"] for r in repos), "downloads"),
-        ("eye", views, "profile views"),
-        ("star", sum(r["stargazerCount"] for r in repos), "stars"),
-    ]
-    small = [
-        (len(repos), "public projects"),
-        (len(dois), "archived with a DOI"),
-        (sum(r["releases"]["totalCount"] for r in repos), "releases"),
-        (len(languages), "languages"),
-    ]
-    releases = [
-        f"{projects.get(r['name'], {}).get('title', r['name'])} {r['latestRelease']['tagName']}" for r in repos if r["latestRelease"]
-    ]
+def draw_downloads(repos, projects, out_dir):
+    counts = [(projects.get(r["name"], {}).get("title", r["name"]), r["downloads"]) for r in repos]
     for mode in ("dark", "light"):
-        for name, narrow in (("board", False), ("board-narrow", True)):
-            (out_dir / f"{name}-{mode}.svg").write_text(board(mode, big, small, releases or ["NO RELEASES YET"], narrow), encoding="utf-8")
-    (out_dir / "stats.json").write_text(json.dumps({"downloads": big[0][1], "views": views, "stars": big[2][1]}) + "\n", encoding="utf-8")
+        for name, narrow in (("downloads", False), ("downloads-narrow", True)):
+            (out_dir / f"{name}-{mode}.svg").write_text(downloads(mode, counts, narrow), encoding="utf-8")
 
 
 def replace_block(readme, start, end, content):
@@ -333,8 +289,8 @@ def main(user, readme_path, out_dir):
         rows = "\n".join(row(user, r, projects.get(r["name"], {}), badges) for r in members)
         tables.append(f"| {title} |\n|:---|\n{rows}")
     updated = replace_block(readme, START, END, "\n" + "\n\n".join(tables) + "\n")
-    updated = replace_block(updated, BADGES_START, BADGES_END, f'<p align="center">\n  {profile_badges(badges, user, repos)}\n</p>')
-    draw_board(repos, projects, count_views(user), out_dir)
+    updated = replace_block(updated, BADGES_START, BADGES_END, f"<p>\n  {profile_badges(badges, user, repos, projects)}\n</p>")
+    draw_downloads(repos, projects, out_dir)
     if updated != readme:
         readme_path.write_text(updated, encoding="utf-8")
         print("README updated.")

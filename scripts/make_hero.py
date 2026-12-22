@@ -1,69 +1,75 @@
 #!/usr/bin/env python3
-"""Draw assets/hero-{dark,light}.svg, the section headings and assets/avatar.png.
+"""Draw assets/hero-{dark,light}.svg and assets/avatar.png.
 
-Dark mode is an oscilloscope, light mode a chart recorder. The pattern is calculated, not
-decorative: cubic alpha-FAPbI3 from its structure factors. The strip above it is the same
-calculation as Debye-Scherrer arcs, on a detector or on film, lined up so each arc crosses
-the strip's centre at its peak's 2-theta. The model turning in the corner is the crystal that
-goes into those structure factors: Pb at the body centres, I on the faces, and the
-formamidinium ion as a sphere, because in the cubic phase it has no fixed orientation.
+The hero is a figure with the two materials the software is for, a perovskite and an organic
+semiconductor, each as a model and as the powder pattern calculated from it.
 
-The model is a flipbook. The cubic cell looks the same after a quarter turn, so 90 degrees of
-frames make an endless rotation. Frames hold finished polygons, sorted back to front, and a
-viewer who asks for reduced motion gets the first one and no beam.
+alpha-FAPbI3 comes from the structure factors of the cubic cell, with its reflections marked
+under the trace. The model has the colours VESTA gives the elements: Pb octahedra in grey, I
+in purple. The formamidinium ion is a sphere, because in the cubic phase it has no fixed
+orientation. P3HT comes from make_p3ht.py, which builds the chain and sums over a small
+crystallite of it. Above the traces are the same two calculations as Debye-Scherrer arcs on
+strips of film, in the same order and lined up with the axis.
 
-avatar.png has the same reflections as full rings on a 2D detector.
+The models are flipbooks. The cubic cell looks the same after a quarter turn, so 90 degrees
+of frames make an endless rotation; the chain rocks back and forth. A viewer who asks for
+reduced motion gets one frame of each. Nothing else moves.
+
+avatar.png is one PbI6 octahedron of the same model.
 
 Usage: make_hero.py OUTPUT_DIR [--avatar]
 Standard library only, except that --avatar needs Pillow. Run by hand, never in CI.
 """
 import itertools
+import json
 import math
 import random
 import sys
 from pathlib import Path
 
-from dotfont import columns, dots, num
-from figstyle import THEMES, subscripts
+from figstyle import FONT, THEMES, subscripts
 
-W, H = 1280, 592
-STRIP = (56, 300, 1224, 372)  # x0, y0, x1, y1
-PLOT = (56, 384, 1224, 546)
-TWO_THETA = (10.0, 52.0)
+W, H = 1280, 660
+STRIPS = ((290, 332), (332, 374))  # y of the film for the perovskite and for P3HT
+PLOT = (64, 374, 1262, 606)
+BASES = (492, 594)  # y of the zero line of each trace
+HEIGHTS = (92, 72)  # px from there to the tallest peak
+TWO_THETA = (4.4, 52.0)
 CELL = 6.36  # lattice parameter in angstrom
-MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace"
 
-TITLE = "JONGSU-KING"
-TITLE_PITCH = 12
-TITLE_XY = (62, 62)
-TAGLINE = "ANALYSIS SOFTWARE FOR THIN-FILM SOLAR CELLS"
-NOTES = ("α-FAPbI_{3}   Pm-3m   a = 6.36 Å", "Cu Kα   simulated pattern")
+NAME = "jongsu-king"
+TAGLINE = "Analysis software for thin-film solar cells"
 
-MODEL_XY = (1066, 150)
-MODEL_CELL = 106  # px per lattice parameter
-TILT = math.radians(21)
-FRAMES = 75
-TURN = 5.0  # seconds for the 90 degrees the flipbook covers
+MODEL_XY = (1122, 134)
+MODEL_CELL = 90  # px per lattice parameter
+COMPASS_XY = (984, 224)
+COMPASS_SIZE = 30
+TILT = math.radians(17)
+FRAMES = 90
+TURN = 7.5  # seconds for the 90 degrees the flipbook covers
+START = math.radians(28)  # the first frame, turned so that no two axes of the compass overlap
 SHADES = 9
+CHAIN_XY = (764, 134)
+CHAIN_SCALE = 11.4  # px per angstrom
+CHAIN_FRAMES = 40
+ROCK = math.radians(38)
+P3HT = json.loads((Path(__file__).parent / "p3ht.json").read_text(encoding="utf-8"))
+P3HT_PEAKS = (("100", 5.52), ("200", 11.12), ("010", 23.36))
 
-CYCLE = 8.0  # seconds between beam passes
-SWEEP = 0.8  # share of the cycle the beam spends crossing
-TRAIL = 300  # length of the afterglow behind the beam
-
-DARK = {
-    "name": "dark", "bg": "#0b0b09", "minor": "#1c1a12", "major": "#2e291a", "off": "#211c0e",
-    "title": "#ffb000", "trace": "#ffb000", "text": "#b0883a", "label": "#ffc446", "hot": "#fff0cc",
-    "strip": "#060605", "strip_edge": "#2e291a", "arc": "#ffb000", "beam": "#ffe9b0",
-    "faces": ("#4a3206", "#ffbe3d"), "face_opacity": 0.8, "edge": "#ffd98a", "edge_opacity": 0.75,
-    "iodine": "#ffe3a3", "iodine_edge": "#7a5200", "cation": "#ff7a2f", "cation_edge": "#ffc79b",
+LOOKS = {
+    "dark": {
+        "faces": ("#3b3f48", "#b9bfca"), "face_opacity": 0.84, "edge": "#d5dae2",
+        "carbon": "#aab1bc", "film": "#07090d", "arc": "#e6edf3", "frame": "#9198a1",
+        "axes": (("a", "#f0716b"), ("b", "#6cc17a"), ("c", "#79aee0")),
+    },
+    "light": {
+        "faces": ("#5a5e69", "#d9dde4"), "face_opacity": 0.84, "edge": "#3a3d45",
+        "carbon": "#4d515b", "film": "#ececea", "arc": "#1a1a1a", "frame": "#1f2328",
+        "axes": (("a", "#c8322b"), ("b", "#2c8a3d"), ("c", "#1f5a9e")),
+    },
 }
-LIGHT = {
-    "name": "light", "bg": "#f8f3e7", "minor": "#f1e0d2", "major": "#e5bba4", "off": None,
-    "title": "#1f2128", "trace": "#202c60", "text": "#46423e", "label": "#202c60", "hot": "#cf2f0e",
-    "strip": "#e8e2d2", "strip_edge": "#a0947e", "arc": "#1e1c1a", "beam": "#8a7f74",
-    "faces": ("#33427f", "#e9ecf6"), "face_opacity": 0.86, "edge": "#202c60", "edge_opacity": 0.8,
-    "iodine": "#cf2f0e", "iodine_edge": "#f8f3e7", "cation": "#f0a63c", "cation_edge": "#8f5a0c",
-}
+# Highlight, body and shaded edge of each kind of ball.
+BALLS = {"i": ("#e7b3ea", "#94259a", "#4f0d55"), "fa": ("#ffffff", "#b0b9e6", "#6d78ad"), "pb": ("#c9ccd4", "#575961", "#2b2c31"), "s": ("#fff3b0", "#e3b81a", "#8a6a00")}
 
 
 def fx(two_theta):
@@ -106,20 +112,34 @@ def reflections(a=CELL, wavelength=1.5406):
     return out
 
 
-def trace(peaks):
-    """Return [(x, y)] in px: pseudo-Voigt peaks on a low background, with counting noise."""
-    x0, y0, x1, y1 = PLOT
-    rng = random.Random(7)
-    fwhm = 0.17
-    out = []
+def perovskite(two_theta, peaks):
+    """Pseudo-Voigt peaks, the strongest 1 high."""
+    v, fwhm = 0.0, 0.17
+    for _, c, h in peaks:
+        d = (two_theta - c) / (fwhm / 2)
+        v += h * (0.5 / (1 + d * d) + 0.5 * math.exp(-math.log(2) * d * d))
+    return v
+
+
+def polymer(two_theta):
+    """The P3HT pattern, linear between the calculated points."""
+    start, step = P3HT["two_theta"]
+    k = (two_theta - start) / step
+    i = max(0, min(int(k), len(P3HT["intensity"]) - 2))
+    a, b = P3HT["intensity"][i : i + 2]
+    return a + (b - a) * (k - i)
+
+
+def trace(pattern, base, height, seed):
+    """Return [(x, y)] in px on a square root scale, with a low background and counting noise."""
+    x0, _, x1, _ = PLOT
+    rng = random.Random(seed)
+    floor, out = 0.004, []
     for px in range(int(x0), int(x1) + 1):
         t = TWO_THETA[0] + (px - x0) / (x1 - x0) * (TWO_THETA[1] - TWO_THETA[0])
-        v = 0.018 + 0.022 * math.exp(-(((t - 24) / 8) ** 2))
-        for _, c, h in peaks:
-            d = (t - c) / (fwhm / 2)
-            v += h * 0.86 * (0.5 / (1 + d * d) + 0.5 * math.exp(-math.log(2) * d * d))
-        v += rng.gauss(0, 0.0035 + 0.006 * math.sqrt(max(v, 0)))
-        out.append((px, y1 - max(0.0, v) * (y1 - y0)))
+        v = pattern(t) + floor
+        v += rng.gauss(0, 0.0006 + 0.006 * math.sqrt(v))
+        out.append((px, base - (math.sqrt(max(v, 0)) - math.sqrt(floor)) * height))
     return out
 
 
@@ -127,6 +147,10 @@ def smooth_noise(rng, n, lo, hi):
     """Slowly varying grain statistics along a ring: real powder is never perfectly even."""
     raw = [rng.uniform(lo, hi) for _ in range(n)]
     return [(raw[i - 1] + raw[i] + raw[(i + 1) % n]) / 3 for i in range(n)]
+
+
+def num(v):
+    return f"{v:.2f}".rstrip("0").rstrip(".")
 
 
 def mix(a, b, k):
@@ -144,275 +168,276 @@ def label(x, y, s, fill, size, anchor="start", extra=""):
 
 # The model ------------------------------------------------------------------------------
 
-def project(p, angle):
-    """Turn p about the vertical axis, tip it towards the viewer and add mild perspective."""
+def turn(p, angle):
+    """Turn p about the vertical axis and tip it towards the viewer."""
     x, y, z = p
     x, z = x * math.cos(angle) + z * math.sin(angle), -x * math.sin(angle) + z * math.cos(angle)
-    y, z = y * math.cos(TILT) - z * math.sin(TILT), y * math.sin(TILT) + z * math.cos(TILT)
-    k = 7 / (7 - z)
-    return MODEL_XY[0] + x * k * MODEL_CELL, MODEL_XY[1] - y * k * MODEL_CELL, z
+    return x, y * math.cos(TILT) - z * math.sin(TILT), y * math.sin(TILT) + z * math.cos(TILT)
 
 
-def octahedra():
-    """Return [(centre, [corner])]: the PbI6 octahedra around one formamidinium site."""
+def project(p, angle, centre=MODEL_XY, scale=MODEL_CELL):
+    """turn() with mild perspective, in px."""
+    x, y, z = turn(p, angle)
+    k = 8 / (8 - z)
+    return centre[0] + x * k * scale, centre[1] - y * k * scale, z
+
+
+def octahedron(centre):
     axes = [tuple(0.5 * s if i == axis else 0 for i in range(3)) for axis in range(3) for s in (1, -1)]
-    return [
-        (centre, [tuple(c + d for c, d in zip(centre, a)) for a in axes])
-        for centre in itertools.product((-0.5, 0.5), repeat=3)
-    ]
+    return centre, [tuple(c + d for c, d in zip(centre, a)) for a in axes]
 
 
-def ball(p, radius, cls, angle):
-    x, y, z = project(p, angle)
-    return z, f'<circle class="{cls}" cx="{num(round(x, 1))}" cy="{num(round(y, 1))}" r="{num(round(radius * 7 / (7 - z), 1))}"/>'
+def faces(centre, corners, angle, view=(MODEL_XY, MODEL_CELL)):
+    """Yield (points, light from 0 to 1) for the faces of an octahedron that face the viewer."""
+    base = turn(centre, angle)
+    for trio in itertools.product((0, 1), (2, 3), (4, 5)):
+        middle = tuple(sum(corners[i][k] for i in trio) / 3 for k in range(3))
+        normal = [a - b for a, b in zip(turn(middle, angle), base)]
+        size = math.sqrt(sum(n * n for n in normal))
+        # With perspective the viewer sits 8 cells away on the z axis.
+        to_viewer = [-turn(middle, angle)[0], -turn(middle, angle)[1], 8 - turn(middle, angle)[2]]
+        if sum(n * v for n, v in zip(normal, to_viewer)) <= 0:
+            continue
+        lit = max(0.0, (-0.42 * normal[0] + 0.62 * normal[1] + 0.66 * normal[2]) / size)
+        yield [project(corners[i], angle, *view)[:2] for i in trio], 0.1 + 0.9 * lit
 
 
 def model_frame(angle):
     """SVG for the crystal at one angle, back to front."""
-    items = [ball((0, 0, 0), 17, "fa", angle)]
-    iodine = set()
-    for centre, corners in octahedra():
-        depth = project(centre, angle)[2]
-        faces = ""
-        for ix, iy, iz in itertools.product((0, 1), (2, 3), (4, 5)):
-            tri = [project(corners[i], angle) for i in (ix, iy, iz)]
-            middle = [sum(corners[i][k] for i in (ix, iy, iz)) / 3 - centre[k] for k in range(3)]
-            tip = project([c + m for c, m in zip(centre, middle)], angle)
-            (ax, ay, _), (bx, by, _), (cx, cy, _) = tri
-            base = project(centre, angle)
-            if tip[2] <= base[2]:
-                continue  # the face points away
-            # Light from the upper left, in front of the model.
-            normal = (tip[0] - base[0], base[1] - tip[1], (tip[2] - base[2]) * MODEL_CELL)
-            size = math.sqrt(sum(n * n for n in normal))
-            lit = max(0.0, (-0.42 * normal[0] + 0.62 * normal[1] + 0.66 * normal[2]) / size)
-            shade = round((0.12 + 0.88 * lit) * (0.72 + 0.28 * (depth + 0.9) / 1.8) * (SHADES - 1))
-            faces += f'<path class="s{max(0, min(SHADES - 1, shade))}" d="{polyline([(ax, ay), (bx, by), (cx, cy)])}z"/>'
-        items.append((depth, faces))
+    def ball(p, radius, kind):
+        x, y, z = project(p, angle)
+        return z, f'<circle class="{kind}" cx="{num(round(x, 1))}" cy="{num(round(y, 1))}" r="{num(round(radius * 8 / (8 - z), 1))}"/>'
+
+    items, iodine = [ball((0, 0, 0), 15, "fa")], set()
+    for centre in itertools.product((-0.5, 0.5), repeat=3):
+        centre, corners = octahedron(centre)
+        depth = turn(centre, angle)[2]
+        out = "".join(
+            f'<path class="s{round(light * (SHADES - 1))}" d="{polyline(points)}z"/>' for points, light in faces(centre, corners, angle)
+        )
+        items.append((depth, out))
         iodine.update(corners)
-    items += [ball(p, 5.2, "i", angle) for p in iodine]
+    items += [ball(p, 7, "i") for p in iodine]
     return "".join(svg for _, svg in sorted(items, key=lambda item: item[0]))
 
 
-def model(t):
+def model(look):
+    frames = "".join(
+        f'<g class="f{" f0" if i == 0 else ""}" style="animation-delay:{num(i * TURN / FRAMES - TURN)}s">{model_frame(START + math.pi / 2 * i / FRAMES)}</g>'
+        for i in range(FRAMES)
+    )
+    return f'<g class="model">{frames}</g>' + compass(look)
+
+
+def chain_model():
+    """The P3HT chain, rocking about the vertical axis. A frame shows on the way there and back."""
+    middle = [(min(p[k] for p in P3HT["xyz"]) + max(p[k] for p in P3HT["xyz"])) / 2 for k in range(3)]
+    atoms = [tuple((v - m) / 10 for v, m in zip(p, middle)) for p in P3HT["xyz"]]
     out = ""
-    for i in range(FRAMES):
-        first = " f0" if i == 0 else ""
-        out += f'<g class="f{first}" style="animation-delay:{num(i * TURN / FRAMES - TURN)}s">{model_frame(math.pi / 2 * i / FRAMES)}</g>'
-    return f'<g class="model">{out}</g>'
+    for i in range(CHAIN_FRAMES):
+        angle = -ROCK * math.cos(math.pi * i / (CHAIN_FRAMES - 1))
+        places = [project(p, angle, CHAIN_XY, CHAIN_SCALE * 10) for p in atoms]
+        sticks = "".join(polyline([places[a][:2], places[b][:2]]) for a, b in P3HT["bonds"])
+        carbon = "".join(f"M{num(round(x, 1))} {num(round(y, 1))}h.01" for (x, y, _), kind in zip(places, P3HT["symbols"]) if kind == "C")
+        sulfur = "".join(f'<circle cx="{num(round(x, 1))}" cy="{num(round(y, 1))}" r="5.6"/>' for (x, y, _), kind in zip(places, P3HT["symbols"]) if kind == "S")
+        out += f'<g class="k k{i}"><path class="sticks" d="{sticks}"/><path class="carbon" d="{carbon}"/>{sulfur}</g>'
+    return f'<g class="chain">{out}</g>'
 
 
-def model_style(t):
-    shades = "".join(f".s{i}{{fill:{mix(*t['faces'], (i / (SHADES - 1)) ** 1.15)}}}" for i in range(SHADES))
-    share = 100 / FRAMES
+def chain_style(look):
+    slots = 2 * CHAIN_FRAMES - 2
+    at = lambda slot: f"{slot / slots * 100:.3f}%"
+    style = f".chain path{{fill:none;stroke:{look['carbon']};stroke-linecap:round}}.sticks{{stroke-width:2.6}}.carbon{{stroke-width:6.4}}.chain circle{{fill:url(#s)}}"
+    style += f".k{{visibility:hidden;animation:{num(TURN)}s step-end infinite}}"
+    for i in range(CHAIN_FRAMES):
+        turns = sorted({i, (slots - i) % slots})
+        steps = "" if turns[0] == 0 else "0%{visibility:hidden}"
+        for slot in turns:
+            steps += f"{at(slot)}{{visibility:visible}}{at(slot + 1)}{{visibility:hidden}}"
+        style += f".k{i}{{animation-name:k{i}}}@keyframes k{i}{{{steps}}}"
+    return style + f"@media (prefers-reduced-motion:reduce){{.k{{animation:none}}.k{CHAIN_FRAMES // 4}{{visibility:visible}}}}"
+
+
+def compass(look):
+    """The crystal axes, turning with the model. They need the full circle, a quarter isn't enough."""
+    out, steps, still = "", 72, ""
+    for (name, color), p in zip(look["axes"], ((1, 0, 0), (0, 0, -1), (0, 1, 0))):
+        ends = [project(p, START + math.pi * 2 * i / steps, COMPASS_XY, COMPASS_SIZE)[:2] for i in range(steps + 1)]
+        names = [project(tuple(1.36 * c for c in p), START + math.pi * 2 * i / steps, COMPASS_XY, COMPASS_SIZE)[:2] for i in range(steps + 1)]
+
+        def move(attribute, values):
+            return f'<animate attributeName="{attribute}" dur="{num(TURN * 4)}s" repeatCount="indefinite" values="{";".join(num(round(v, 1)) for v in values)}"/>'
+
+        def draw(animated):
+            line = f'<line x1="{COMPASS_XY[0]}" y1="{COMPASS_XY[1]}" x2="{num(round(ends[0][0], 1))}" y2="{num(round(ends[0][1], 1))}" stroke="{color}" stroke-width="2.6" stroke-linecap="round">'
+            word = f'<text x="{num(round(names[0][0], 1))}" y="{num(round(names[0][1] + 5, 1))}" fill="{color}" font-size="16" font-style="italic" text-anchor="middle">'
+            if animated and name != "c":
+                line += move("x2", [e[0] for e in ends]) + move("y2", [e[1] for e in ends])
+                word += move("x", [e[0] for e in names]) + move("y", [e[1] + 5 for e in names])
+            return f"{line}</line>{word}{name}</text>"
+
+        out += draw(True)
+        still += draw(False)
+    return f'<g class="turning">{out}</g><g class="still">{still}</g>'
+
+
+def model_style(look):
+    shades = "".join(f".s{i}{{fill:{mix(*look['faces'], i / (SHADES - 1))}}}" for i in range(SHADES))
     return (
-        f".model path{{fill-opacity:{t['face_opacity']};stroke:{t['edge']};stroke-opacity:{t['edge_opacity']};stroke-width:1.1;stroke-linejoin:round}}"
-        f"{shades}.i{{fill:{t['iodine']};stroke:{t['iodine_edge']};stroke-width:1}}.fa{{fill:{t['cation']};stroke:{t['cation_edge']};stroke-width:1.6}}"
+        f".model path{{fill-opacity:{look['face_opacity']};stroke:{look['edge']};stroke-opacity:.7;stroke-width:.9;stroke-linejoin:round}}"
+        f"{shades}.i{{fill:url(#i)}}.fa{{fill:url(#fa)}}.still{{display:none}}"
         f".f{{visibility:hidden;animation:flip {num(TURN)}s step-end infinite}}"
-        f"@keyframes flip{{0%{{visibility:visible}}{share:.4f}%,100%{{visibility:hidden}}}}"
+        f"@keyframes flip{{0%{{visibility:visible}}{100 / FRAMES:.4f}%,100%{{visibility:hidden}}}}"
+        "@media (prefers-reduced-motion:reduce){.f{animation:none}.f0{visibility:visible}.turning{display:none}.still{display:inline}}"
     )
 
 
-# The instrument -------------------------------------------------------------------------
+# The figure -----------------------------------------------------------------------------
 
-def background(t):
+def frame(theme, look):
+    """A closed frame with ticks pointing inwards, the way these patterns are usually printed."""
     x0, y0, x1, y1 = PLOT
-    if t["name"] == "light":
-        top, bottom = 30, H - 32
-        lines = {"minor": "", "major": ""}
-        for x in range(0, W + 1, 10):
-            lines["major" if x % 50 == 0 else "minor"] += f"M{x} {top}V{bottom}"
-        for y in range(top, bottom + 1, 10):
-            lines["major" if (y - top) % 50 == 0 else "minor"] += f"M0 {y}H{W}"
-        holes = "".join(f"M{x} {y}h.01" for x in range(25, W, 50) for y in (15, H - 16))
-        out = f'<rect width="{W}" height="{H}" fill="{t["bg"]}"/>'
-        out += f'<path d="{lines["minor"]}" stroke="{t["minor"]}"/><path d="{lines["major"]}" stroke="{t["major"]}"/>'
-        out += f'<path d="{holes}" stroke="{t["major"]}" stroke-width="11" stroke-linecap="round"/><path d="{holes}" stroke="#fff" stroke-width="9" stroke-linecap="round"/>'
-        return out
-    grid = "".join(f"M{num(x0 + (x1 - x0) * i / 12)} {y0}V{y1}" for i in range(13))
-    grid += "".join(f"M{x0} {num(y0 + (y1 - y0) * i / 4)}H{x1}" for i in range(5))
-    glow = (
-        f'<radialGradient id="lamp" gradientUnits="userSpaceOnUse" cx="{MODEL_XY[0]}" cy="{MODEL_XY[1]}" r="330">'
-        '<stop offset="0" stop-color="#ffb000" stop-opacity=".2"/><stop offset=".55" stop-color="#ffb000" stop-opacity=".05"/>'
-        '<stop offset="1" stop-color="#ffb000" stop-opacity="0"/></radialGradient>'
-    )
-    return (
-        f'<defs>{glow}</defs><rect width="{W}" height="{H}" rx="14" fill="{t["bg"]}"/>'
-        f'<rect width="{W}" height="{H}" rx="14" fill="url(#lamp)"/><path d="{grid}" stroke="{t["minor"]}"/>'
-        f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="13.5" fill="none" stroke="{t["major"]}"/>'
-    )
+    ticks = ""
+    for d in range(math.ceil(TWO_THETA[0]), math.ceil(TWO_THETA[1])):
+        ticks += f"M{num(round(fx(d), 1))} {y1}v-{9 if d % 10 == 0 else 7 if d % 5 == 0 else 4}"
+    rules = "".join(f"M{x0} {bottom}H{x1}" for _, bottom in STRIPS)
+    out = f'<path d="M{x0} {STRIPS[0][0]}H{x1}V{y1}H{x0}z{rules}" fill="none" stroke="{look["frame"]}" stroke-width="1.4"/><path d="{ticks}" stroke="{look["frame"]}" stroke-width="1.2"/>'
+    for d in range(10, int(TWO_THETA[1]) + 1, 10):
+        out += label(fx(d), y1 + 22, str(d), theme["ink"], 17, "middle")
+    out += label((x0 + x1) / 2, y1 + 45, "2θ (deg)", theme["ink"], 18, "middle")
+    cy = (y0 + y1) / 2
+    return out + label(x0 - 20, cy, "√Intensity (a.u.)", theme["ink"], 18, "middle", f' transform="rotate(-90 {x0 - 20} {num(cy)})"')
 
 
-def axis(t):
-    x0, _, x1, y1 = PLOT
-    ink = t["text"]
-    ticks = "".join(f"M{num(round(fx(d), 1))} {y1}v{8 if d % 5 == 0 else 4}" for d in range(int(TWO_THETA[0]), int(TWO_THETA[1]) + 1))
-    out = f'<path d="M{x0} {y1}H{x1}{ticks}" stroke="{ink}" stroke-opacity=".7"/>'
-    for d in range(int(TWO_THETA[0]), int(TWO_THETA[1]) + 1, 10):
-        out += label(fx(d), y1 + 24, str(d), ink, 14, "middle")
-    return out + label(fx(35), y1 + 24, "2θ (deg)", ink, 14, "middle")
-
-
-def arcs(t):
-    """Debye-Scherrer arcs, bending the way they do on a cylindrical film.
+def arc(two_theta, strip):
+    """Points of a Debye-Scherrer arc, bending the way it does on a cylindrical film.
 
     An arc leaves the equator by y^2 / (2 R tan 2-theta), so low angles curve hardest and
     high angles straighten out. R is shorter than the strip's 2-theta scale implies, which
     exaggerates the curve enough to read at this height.
     """
-    x0, y0, x1, y1 = STRIP
-    cy, film_radius, steps = (y0 + y1) / 2, 300, 34
-    rng = random.Random(5)
-    out = ""
-    for _, c, h in reflections():
-        bend = 2 * film_radius * math.tan(math.radians(c))
-        ys = [y0 + 1 + (y1 - y0 - 2) * i / steps for i in range(steps + 1)]
-        points = [(fx(c) - (y - cy) ** 2 / bend, y) for y in ys]
-        strength = h ** 0.55
-        out += f'<path d="{polyline(points[::2])}" stroke-width="9" opacity="{num(strength * 0.16)}"/>'
-        for i, grain in enumerate(smooth_noise(rng, steps, 0.4, 1.2)):
-            out += f'<path d="{polyline(points[i : i + 2])}" stroke-width="3.4" opacity="{num(min(1, strength * grain))}"/>'
+    (top, bottom), film_radius, steps = strip, 200, 24
+    middle, bend = (top + bottom) / 2, 2 * film_radius * math.tan(math.radians(two_theta))
+    ys = [top + (bottom - top) * i / steps for i in range(steps + 1)]
+    return [(fx(two_theta) - (y - middle) ** 2 / bend, y) for y in ys]
+
+
+def sharp_arcs(peaks, strip):
+    """The perovskite's lines, grainy because the crystallites are few and large."""
+    rng, out = random.Random(5), ""
+    for _, c, h in peaks:
+        points, strength = arc(c, strip), h ** 0.55
+        out += f'<path d="{polyline(points[::2])}" stroke-width="8" opacity="{num(strength * 0.13)}"/>'
+        for i, grain in enumerate(smooth_noise(rng, len(points) - 1, 0.4, 1.15)):
+            out += f'<path d="{polyline(points[i : i + 2])}" stroke-width="3" opacity="{num(min(1, strength * grain))}"/>'
     return out
 
 
-def hero(t):
+def broad_arcs(strip, step=0.14):
+    """P3HT's, smooth and wide, drawn from the pattern itself."""
+    out, width = "", step / (TWO_THETA[1] - TWO_THETA[0]) * (PLOT[2] - PLOT[0]) + 0.35
+    for i in range(int(28 / step)):
+        t = TWO_THETA[0] + (i + 0.5) * step
+        strength = min(0.92, 0.95 * max(polymer(t), 0) ** 0.6)
+        if strength > 0.015:
+            out += f'<path d="{polyline(arc(t, strip)[::4])}" stroke-width="{num(width)}" opacity="{num(strength)}"/>'
+    return out
+
+
+def hero(mode):
+    theme, look = THEMES[mode], LOOKS[mode]
     peaks = reflections()
-    points = trace(peaks)
     x0, y0, x1, y1 = PLOT
-    dark = t["name"] == "dark"
-    title = dots(TITLE, *TITLE_XY, TITLE_PITCH)
-    title_width = (columns(TITLE) - 1) * TITLE_PITCH
-    out = background(t)
-    out += (
-        f'<defs><path id="title" d="{title}" fill="none" stroke-linecap="round"/><path id="trace" d="{polyline(points)}" fill="none" stroke-linejoin="round"/>'
-        f'<g id="arcs" fill="none">{arcs(t)}</g><clipPath id="film"><rect x="{STRIP[0]}" y="{STRIP[1]}" width="{STRIP[2] - STRIP[0]}" height="{STRIP[3] - STRIP[1]}"/></clipPath>'
-        f'<linearGradient id="fog"><stop offset="0" stop-color="{t["arc"]}" stop-opacity=".2"/><stop offset=".35" stop-color="{t["arc"]}" stop-opacity=".04"/><stop offset="1" stop-color="{t["arc"]}" stop-opacity=".02"/></linearGradient>'
-        '<linearGradient id="fade"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff"/></linearGradient>'
-        f'<mask id="pass" maskUnits="userSpaceOnUse" x="0" y="0" width="{W}" height="{H}"><rect x="{-TRAIL}" y="0" width="{TRAIL}" height="{H}" fill="url(#fade)">'
-        f'<animate attributeName="x" values="{-TRAIL};{W};{W}" keyTimes="0;{SWEEP};1" dur="{num(CYCLE)}s" repeatCount="indefinite"/></rect></mask></defs>'
+    top_y, bottom_y = STRIPS[0][0], STRIPS[-1][1]
+    balls = "".join(
+        f'<radialGradient id="{k}" cx=".36" cy=".32" r=".72"><stop offset="0" stop-color="{a}"/><stop offset=".45" stop-color="{b}"/><stop offset="1" stop-color="{c}"/></radialGradient>'
+        for k, (a, b, c) in BALLS.items() if k != "pb"
     )
+    clips = "".join(f'<clipPath id="film{i}"><rect x="{x0}" y="{a}" width="{x1 - x0}" height="{b - a}"/></clipPath>' for i, (a, b) in enumerate(STRIPS))
+    out = f'<defs>{balls}{clips}<clipPath id="plot"><rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}"/></clipPath>'
+    out += f'<linearGradient id="fog"><stop offset="0" stop-color="{look["arc"]}" stop-opacity=".22"/><stop offset=".3" stop-color="{look["arc"]}" stop-opacity=".05"/><stop offset="1" stop-color="{look["arc"]}" stop-opacity=".02"/></linearGradient></defs>'
+    out += f'<rect width="{W}" height="{H}" fill="{theme["bg"]}"/>'
 
-    if t["off"]:
-        out += f'<path d="{dots(TITLE, *TITLE_XY, TITLE_PITCH, lit=False)}" stroke="{t["off"]}" stroke-width="8" stroke-linecap="round"/>'
-        for width, opacity in ((22, 0.07), (15, 0.16)):
-            out += f'<use href="#title" stroke="{t["title"]}" stroke-width="{width}" opacity="{opacity}"/>'
-    out += f'<use href="#title" stroke="{t["title"]}" stroke-width="{9.2 if dark else 8.6}"/>'
+    out += label(x0 - 4, 132, NAME, theme["ink"], 76, extra=' font-weight="700" letter-spacing="-2"')
+    out += label(x0, 176, TAGLINE, theme["sub"], 26)
 
-    tag_y = TITLE_XY[1] + 6 * TITLE_PITCH + 48
-    out += label(TITLE_XY[0] - 4, tag_y, TAGLINE, t["label"], 21, extra=f' font-weight="600" textLength="{title_width - 14}"')
-    out += f'<rect class="cursor" x="{TITLE_XY[0] + title_width - 8}" y="{tag_y - 17}" width="11" height="20" fill="{t["label"]}"/>'
-    for i, note in enumerate(NOTES):
-        out += label(TITLE_XY[0] - 4, tag_y + 36 + i * 24, note, t["text"], 15.5, extra=' xml:space="preserve"')
+    film = f'x="{x0}" y="{top_y}" width="{x1 - x0}" height="{bottom_y - top_y}"'
+    out += f'<rect {film} fill="{look["film"]}"/><rect {film} fill="url(#fog)"/>'
+    for i, lines in enumerate((sharp_arcs(peaks, STRIPS[0]), broad_arcs(STRIPS[1]))):
+        out += f'<g clip-path="url(#film{i})" fill="none" stroke="{look["arc"]}">{lines}</g>'
 
-    sx0, sy0, sx1, sy1 = STRIP
-    out += f'<rect x="{sx0}" y="{sy0}" width="{sx1 - sx0}" height="{sy1 - sy0}" fill="{t["strip"]}"/><rect x="{sx0}" y="{sy0}" width="{sx1 - sx0}" height="{sy1 - sy0}" fill="url(#fog)"/>'
-    out += f'<g clip-path="url(#film)"><use href="#arcs" stroke="{t["arc"]}"/></g>'
-    out += f'<rect x="{sx0}" y="{sy0}" width="{sx1 - sx0}" height="{sy1 - sy0}" fill="none" stroke="{t["strip_edge"]}"/>'
+    first = trace(lambda t: perovskite(t, peaks), BASES[0], HEIGHTS[0], 7)
+    second = trace(polymer, BASES[1], HEIGHTS[1], 8)
+    for points, color in ((first, theme["ink"]), (second, theme["accent"])):
+        out += f'<path d="{polyline(points)}" fill="none" stroke="{color}" stroke-width="1.6" stroke-linejoin="round" clip-path="url(#plot)"/>'
+    marks = "".join(f"M{num(round(fx(c), 1))} {BASES[0] + 5}v8" for _, c, _ in peaks)
+    out += f'<path d="{marks}" stroke="{theme["sub"]}" stroke-width="1.6"/>'
 
-    out += axis(t)
-    if dark:
-        out += f'<path d="{polyline(points)}L{x1} {y1}L{x0} {y1}z" fill="{t["trace"]}" fill-opacity=".09"/>'
-        out += f'<use href="#trace" stroke="{t["trace"]}" stroke-width="7" opacity=".14"/>'
-    out += f'<use href="#trace" stroke="{t["trace"]}" stroke-width="1.8"/>'
-    for name, c, h in peaks:
-        if h < 0.02:
-            continue
-        top = min(y for x, y in points if abs(x - fx(c)) < 4)
-        out += label(fx(c), top - 8, name, t["label"], 14, "middle", ' font-weight="700"')
+    def name_peak(points, hkl, c, color):
+        top = min(y for x, y in points if abs(x - fx(c)) < 5)
+        words = "/".join(f"({part})" for part in hkl.split("/"))
+        return label(fx(c), top - 7, words, color, 15, "middle")
 
-    out += model(t)
+    out += "".join(name_peak(first, hkl, c, theme["ink"]) for hkl, c, h in peaks if h > 0.05 and fx(c) < x1 - 24)
+    out += "".join(name_peak(second, hkl, c, theme["accent"]) for hkl, c in P3HT_PEAKS)
+    out += label(x1 - 12, BASES[1] - 48, "P3HT", theme["accent"], 18, "end", ' font-weight="600"')
+    out += label(x1 - 12, BASES[1] - 27, "model crystallite, Cu Kα", theme["sub"], 15, "end")
+    out += label(x0 + 12, BASES[0] - 60, "α-FAPbI_{3}", theme["ink"], 18, extra=' font-weight="600"')
+    out += label(x0 + 12, BASES[0] - 39, f"Pm-3m, a = {CELL} Å", theme["sub"], 15)
+    out += frame(theme, look) + chain_model() + model(look)
+    out += label(CHAIN_XY[0], 270, "P3HT", theme["sub"], 18, "middle") + label(MODEL_XY[0], 270, "α-FAPbI_{3}", theme["sub"], 18, "middle")
 
-    # What the beam has just passed glows, then settles.
-    out += f'<g class="pass" mask="url(#pass)"><use href="#title" stroke="{t["hot"]}" stroke-width="{9.6 if dark else 8.6}"/>'
-    out += f'<g clip-path="url(#film)"><use href="#arcs" stroke="{t["hot"]}"/></g><use href="#trace" stroke="{t["hot"]}" stroke-width="2.4"/></g>'
-    heights = dict((int(x), y) for x, y in points)
-    stops = [round(W * i / 320) for i in range(321)]
-    ride = ";".join(f"{x} {num(round(heights.get(x, y1), 1))}" for x in stops)
-    keys = ";".join(f"{SWEEP * i / 320:.4f}".rstrip("0").rstrip(".") for i in range(321))
-    move = (
-        '<animateTransform attributeName="transform" type="translate" values="{v}" keyTimes="{k}" dur="' + num(CYCLE) + 's" repeatCount="indefinite"/>'
-    )
-    line_top, line_bottom = (sy0 - 8, y1) if dark else (30, H - 32)
-    out += f'<g class="pass"><path d="M0 {line_top}V{line_bottom}" stroke="{t["beam"]}" stroke-width="{1.6 if dark else 1.2}" opacity=".8"/>'
-    if dark:
-        out += f'<path d="M0 {line_top}V{line_bottom}" stroke="{t["beam"]}" stroke-width="12" opacity=".1"/>'
-    out += move.format(v=f"0 0;{W} 0;{W + 40} 0", k=f"0;{SWEEP};1") + "</g>"
-    tip = '<circle r="11" fill="#ffb000" opacity=".3"/><circle r="4.6" fill="#fff6dd"/>' if dark else f'<path d="M0 0l-6 -13h12z" fill="{t["hot"]}"/>'
-    out += f'<g class="pass">{tip}{move.format(v=f"{ride};{W + 40} {y1}", k=f"{keys};1")}</g>'
-
-    style = (
-        f"text{{font-family:{MONO}}}{model_style(t)}"
-        ".cursor{animation:blink 1.1s step-end infinite}@keyframes blink{0%{opacity:1}55%{opacity:0}}"
-        "@media (prefers-reduced-motion:reduce){.f,.cursor{animation:none}.f0{visibility:visible}.pass{display:none}}"
-    )
-    alt = "JONGSU-KING, analysis software for thin-film solar cells"
+    alt = f"{NAME}: {TAGLINE.lower()}"
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="{alt}">'
-        f"<style>{style}</style>{out}</svg>\n"
+        f"<style>text{{font-family:{FONT}}}{model_style(look)}{chain_style(look)}</style>{out}</svg>\n"
     )
-
-
-def heading_svg(mode, word):
-    """A section heading: the word in dots, then a rule of dots that runs out to the right."""
-    theme, dark = THEMES[mode], mode == "dark"
-    width, height, pitch = 820, 34, 3.6
-    x, y = 3, 6
-    end = x + columns(word) * pitch + 14
-    lit = dots(word, x, y, pitch)
-    rule = "".join(f"M{num(cx)} {num(y + 3 * pitch)}h.01" for cx in (end + i * pitch * 2 for i in range(int((width - end) / pitch / 2))))
-    ink = theme["accent"]
-    out = f'<linearGradient id="r" gradientUnits="userSpaceOnUse" x1="{num(end)}" x2="{width}"><stop offset="0" stop-color="{ink}" stop-opacity=".9"/><stop offset="1" stop-color="{ink}" stop-opacity=".08"/></linearGradient>'
-    if dark:
-        out += f'<path d="{lit}" stroke="{ink}" stroke-width="6" stroke-linecap="round" opacity=".16"/>'
-    out += f'<path d="{lit}" stroke="{ink if dark else theme["ink"]}" stroke-width="2.9" stroke-linecap="round"/>'
-    out += f'<path d="{rule}" stroke="url(#r)" stroke-width="2.2" stroke-linecap="round"/>'
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img" aria-label="{word.capitalize()}">{out}</svg>\n'
 
 
 def build_avatar(path, size=800):
-    """Full rings on a 2D detector, with the beam stop and its arm, on one black frame."""
-    from PIL import Image, ImageFilter
+    """One octahedron on white, drawn at three times the size and scaled down."""
+    from PIL import Image, ImageDraw
 
-    rng = random.Random(9)
-    c = size / 2
-    per_deg = c / 52.5
-    rings = []
-    for _, two_theta, h in reflections():
-        rings.append((two_theta * per_deg, h ** 0.5, 2.2 + 1.8 * h, smooth_noise(rng, 720, 0.4, 1.2)))
-    ramp = [(7, 7, 6), (64, 42, 6), (178, 116, 0), (255, 176, 0), (255, 236, 190)]
-    arm = math.radians(38)
-    ax, ay = math.cos(arm), math.sin(arm)
-    img = Image.new("RGB", (size, size))
-    px = img.load()
-    for j in range(size):
-        for i in range(size):
-            x, y = i - c, j - c
-            r = math.hypot(x, y)
-            along, across = x * ax + y * ay, abs(-x * ay + y * ax)
-            if r < 40 or (along > 0 and across < 8):  # the beam stop shadows the detector
-                px[i, j] = (3, 3, 3)
-                continue
-            v = 0.03 + 0.16 * math.exp(-r / 120)
-            azimuth = int((math.atan2(y, x) + math.pi) / (2 * math.pi) * 719)
-            for radius, strength, width, grain in rings:
-                d = r - radius
-                if abs(d) < 16:
-                    v += strength * grain[azimuth] * math.exp(-0.5 * (d / width) ** 2)
-            v = min(1.0, v * rng.uniform(0.74, 1.26)) * (len(ramp) - 1)
-            k = min(int(v), len(ramp) - 2)
-            f = v - k
-            px[i, j] = tuple(int(ramp[k][n] + (ramp[k + 1][n] - ramp[k][n]) * f) for n in range(3))
-    img = img.filter(ImageFilter.GaussianBlur(0.7))
-    img.quantize(colors=200, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(path, optimize=True)
+    s = size * 3
+    look, view, angle = LOOKS["light"], ((s / 2, s / 2), s * 0.7), math.radians(27)
+    img = Image.new("RGB", (s, s), "#ffffff")
+    rgb = lambda c: tuple(int(c[i : i + 2], 16) for i in (1, 3, 5))
+
+    def ball(p, radius, kind):
+        x, y, z = project(p, angle, *view)
+        r = int(radius * 8 / (8 - z))
+        shade = Image.new("RGB", (2 * r, 2 * r))
+        px = shade.load()
+        colors = [rgb(c) for c in BALLS[kind]]
+        for j in range(2 * r):
+            for i in range(2 * r):
+                d = min(1.0, math.hypot(i / (2 * r) - 0.36, j / (2 * r) - 0.32) / 0.72)
+                a, b, k = (colors[0], colors[1], d / 0.45) if d < 0.45 else (colors[1], colors[2], (d - 0.45) / 0.55)
+                px[i, j] = tuple(round(a[n] + (b[n] - a[n]) * k) for n in range(3))
+        mask = Image.new("L", (2 * r, 2 * r), 0)
+        ImageDraw.Draw(mask).ellipse((0, 0, 2 * r - 1, 2 * r - 1), fill=255)
+        img.paste(shade, (round(x - r), round(y - r)), mask)
+
+    centre, corners = octahedron((0, 0, 0))
+    order = sorted(corners, key=lambda p: turn(p, angle)[2])
+    for p in order[:3]:
+        ball(p, s * 0.062, "i")
+    ball(centre, s * 0.085, "pb")
+    for points, light in faces(centre, corners, angle, view):
+        layer = Image.new("L", (s, s), 0)
+        ImageDraw.Draw(layer).polygon(points, fill=round(255 * 0.62))
+        img.paste(rgb(mix(*look["faces"], light)), (0, 0), layer)
+        ImageDraw.Draw(img).line(points + points[:1], fill=rgb(look["edge"]), width=round(s * 0.0045), joint="curve")
+    for p in order[3:]:
+        ball(p, s * 0.062, "i")
+    img.resize((size, size), Image.LANCZOS).save(path, optimize=True)
 
 
 def main(out, avatar=False):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    for t in (DARK, LIGHT):
-        (out / f"hero-{t['name']}.svg").write_text(hero(t), encoding="utf-8")
-        for word in ("SOFTWARE", "ACTIVITY"):
-            (out / f"head-{word.lower()}-{t['name']}.svg").write_text(heading_svg(t["name"], word), encoding="utf-8")
+    for mode in THEMES:
+        (out / f"hero-{mode}.svg").write_text(hero(mode), encoding="utf-8")
     if avatar:
         build_avatar(out / "avatar.png")
     for name, c, h in reflections():
