@@ -58,7 +58,7 @@
 
 | 에이전트 스킬 |
 |:---|
-| **[dft-paper-evidence](https://github.com/jongsu-king/dft-paper-evidence)**<br>CP2K와 Quantum ESPRESSO 출력을 읽어 수렴 여부를 판정하고, 원고의 에너지 값을 그 출력과 대조합니다. VASP, Gaussian, ORCA는 읽지 않습니다.<br><sub>[한국어 README](https://github.com/jongsu-king/dft-paper-evidence/blob/main/README.md) · [최신 릴리스](https://github.com/jongsu-king/dft-paper-evidence/releases/latest) · [DOI](https://doi.org/10.5281/zenodo.25514230)</sub> |
+| **[dft-paper-evidence](https://github.com/jongsu-king/dft-paper-evidence)**<br>CP2K와 Quantum ESPRESSO 출력을 읽어 수렴 여부를 판정하고, 원고의 에너지 값을 그 출력과 대조합니다. VASP, Gaussian, ORCA는 읽지 않습니다.<br><sub>[한국어 README](https://github.com/jongsu-king/dft-paper-evidence/blob/main/README.ko.md) · [최신 릴리스](https://github.com/jongsu-king/dft-paper-evidence/releases/latest) · [DOI](https://doi.org/10.5281/zenodo.25514230)</sub> |
 | **[paper-ripple](https://github.com/jongsu-king/paper-ripple)**<br>바뀐 결과 하나가 다시 계산한 비교값부터 초록, 그림, 결론의 주장까지 원고 어디에 영향을 주는지 따라갑니다.<br><sub>[한국어 README](https://github.com/jongsu-king/paper-ripple/blob/main/README.ko.md) · [최신 릴리스](https://github.com/jongsu-king/paper-ripple/releases/latest) · [DOI](https://doi.org/10.5281/zenodo.25510781)</sub> |
 | **[llm-3d-trace](https://github.com/jongsu-king/llm-3d-trace)**<br>Blender, Rhino, GLB 파일에서 LLM, MCP 서버, 스크립트, AI 생성기의 흔적을 찾습니다. 근거가 무엇을 뒷받침하는지로 나누어 보고하고, 확률로 답하지 않습니다.<br><sub>[한국어 README](https://github.com/jongsu-king/llm-3d-trace/blob/main/README.ko.md) · [최신 릴리스](https://github.com/jongsu-king/llm-3d-trace/releases/latest) · [DOI](https://doi.org/10.5281/zenodo.25510662)</sub> |
 
