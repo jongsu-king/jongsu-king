@@ -81,9 +81,9 @@ I write analysis software for thin-film solar cells, mostly perovskite and organ
 <br>
 <p align="center">
   <a href="https://github.com/jongsu-king/SUYA"><img src="https://raw.githubusercontent.com/jongsu-king/SUYA/main/docs/images/en-1-water.png" width="98%" alt="SUYA with a south-polar sea surface temperature map and a table of readings"></a>
-  <a href="https://github.com/jongsu-king/xrd-analyzer"><img src="https://raw.githubusercontent.com/jongsu-king/xrd-analyzer/main/docs/images/screenshot-dark-ko.png" width="400" alt="XRD Analyzer fitting a synthetic pattern, Korean interface"></a>
+  <a href="https://github.com/jongsu-king/xrd-analyzer"><img src="https://raw.githubusercontent.com/jongsu-king/xrd-analyzer/main/docs/images/screenshot-dark-en.png" width="400" alt="XRD Analyzer fitting a synthetic pattern, dark theme"></a>
   <a href="https://github.com/jongsu-king/nmr-analyzer"><img src="https://raw.githubusercontent.com/jongsu-king/nmr-analyzer/main/docs/01-main.png" width="400" alt="NMR Analyzer with two overlaid spectra and an integral table"></a>
-  <a href="https://github.com/jongsu-king/SwingLab"><img src="https://raw.githubusercontent.com/jongsu-king/SwingLab/main/Docs/Screenshots/reviewer-2026-10-27/9-languages-dark-swing.jpg" width="80%" alt="SwingLab's swing screen in nine languages"></a>
+  <a href="https://github.com/jongsu-king/SwingLab"><img src="https://raw.githubusercontent.com/jongsu-king/SwingLab/main/Docs/Screenshots/round-4/iphone17pro-ios26.4/round4-en-dark-home.png" width="19%" alt="SwingLab in dark mode: Home tab"> <img src="https://raw.githubusercontent.com/jongsu-king/SwingLab/main/Docs/Screenshots/round-4/iphone17pro-ios26.4/round4-en-dark-swing.png" width="19%" alt="SwingLab in dark mode: Swing tab"> <img src="https://raw.githubusercontent.com/jongsu-king/SwingLab/main/Docs/Screenshots/round-4/iphone17pro-ios26.4/round4-en-dark-flight.png" width="19%" alt="SwingLab in dark mode: hypothetical flight result"> <img src="https://raw.githubusercontent.com/jongsu-king/SwingLab/main/Docs/Screenshots/round-4/iphone17pro-ios26.4/round4-en-dark-performance.png" width="19%" alt="SwingLab in dark mode: Performance tab"></a>
 </p>
 </details>
 
